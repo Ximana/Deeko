@@ -1,0 +1,62 @@
+name: Distribuir Android (App Distribution)
+
+# tag mobile-vX.Y.Z -> prod  |  manual -> o ambiente escolhido
+on:
+  push:
+    tags: ['mobile-v*']
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Ambiente
+        type: choice
+        options: [dev, staging, prod]
+        default: dev
+
+permissions:
+  contents: read
+
+jobs:
+  distribuir:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.ambiente || 'prod' }}
+    env:
+      AMBIENTE: ${{ github.event_name == 'workflow_dispatch' && inputs.ambiente || 'prod' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "apps/mobile/package-lock.json" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Configuração Firebase + chave de assinatura
+        working-directory: apps/mobile
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$GS" ] || { echo "::error::Falta GOOGLE_SERVICES_JSON no ambiente $AMBIENTE."; exit 1; }
+          echo "$GS" | base64 -d > "android/app/src/$AMBIENTE/google-services.json"
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > android/app/release.keystore
+            {
+              echo "storeFile=release.keystore"
+              echo "storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}"
+              echo "keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}"
+              echo "keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}"
+            } > android/keystore.properties
+          fi
+      - working-directory: apps/mobile
+        run: npm ci --ignore-scripts --legacy-peer-deps
+      - name: Compilar (APK)
+        working-directory: apps/mobile/android
+        run: |
+          VAR="$(echo "${AMBIENTE:0:1}" | tr a-z A-Z)${AMBIENTE:1}"
+          ./gradlew "assemble${VAR}Release" --no-daemon
+      - name: Distribuir
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          APP_ID: ${{ secrets.FIREBASE_APP_ID_ANDROID }}
+        run: |
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          APK="$(find apps/mobile/android/app/build/outputs/apk -name '*.apk' | head -1)"
+          npx firebase-tools appdistribution:distribute "$APK" --app "$APP_ID" --groups equipa

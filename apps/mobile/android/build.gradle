@@ -1,0 +1,33 @@
+buildscript {
+    ext {
+        buildToolsVersion = "35.0.0"
+        minSdkVersion = 23
+        compileSdkVersion = 35
+        targetSdkVersion = 34
+        ndkVersion = "27.2.12479018"
+        kotlinVersion = "1.9.22"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+        // Firebase: lê o google-services.json do flavor e gera os recursos do Firebase.
+        classpath("com.google.gms:google-services:4.4.2")
+        // Crashlytics: envia os mapas de símbolos (para os crashes nativos ficarem legíveis).
+        classpath("com.google.firebase:firebase-crashlytics-gradle:3.0.2")
+
+    }
+}
+
+// react-native-image-crop-picker (recorte da foto de perfil) usa a UCrop, que vive no JitPack.
+allprojects {
+    repositories {
+        maven { url "https://www.jitpack.io" }
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"

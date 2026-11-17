@@ -1,0 +1,22 @@
+# App mobile (React Native)
+.expo/
+ios/Pods/
+ios/build/
+android/app/build/
+android/build/
+android/.gradle/
+
+# Android / iOS: assinatura e artefactos (NUNCA versionar chaves)
+android/keystore.properties
+android/app/*.jks
+android/app/*.keystore
+!android/app/debug.keystore
+*.p12
+*.mobileprovision
+ios/.xcode.env.local
+*.xcuserstate
+*.hprof
+.cxx/
+
+# google-services.json e GoogleService-Info.plist NÃO são segredos (as chaves estão restringidas
+# à app) e a Firebase recomenda versioná-los: ficam no repositório. Os *.example são só modelos.

@@ -1,0 +1,42 @@
+name: Implementar back-office
+
+# tag backoffice-vX.Y.Z -> prod  |  manual -> o ambiente escolhido
+on:
+  push:
+    tags: ['backoffice-v*']
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Ambiente
+        type: choice
+        options: [dev, staging, prod]
+        default: dev
+
+permissions:
+  contents: read
+
+jobs:
+  implementar:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.ambiente || 'prod' }}
+    defaults: { run: { working-directory: apps/backoffice } }
+    env:
+      AMBIENTE: ${{ github.event_name == 'workflow_dispatch' && inputs.ambiente || 'prod' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "apps/backoffice/package-lock.json" }
+      - run: npm ci
+      - run: npm test
+      - name: Variáveis do ambiente (segredo BACKOFFICE_ENV = conteúdo do .env.<ambiente>)
+        env: { ENVF: "${{ secrets.BACKOFFICE_ENV }}" }
+        run: |
+          if [ -z "$ENVF" ]; then echo "::error::Falta o segredo BACKOFFICE_ENV no ambiente $AMBIENTE."; exit 1; fi
+          printf '%s\n' "$ENVF" > ".env.$AMBIENTE"
+      - name: Credenciais
+        env: { SA: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
+        run: |
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - run: npm run build:${{ env.AMBIENTE }}
+      - run: npx firebase-tools deploy --only hosting --project "$AMBIENTE" --non-interactive

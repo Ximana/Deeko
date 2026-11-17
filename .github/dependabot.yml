@@ -1,0 +1,11 @@
+version: 2
+updates:
+  - { package-ecosystem: npm, directory: /apps/mobile, schedule: { interval: weekly }, labels: [deps, mobile], commit-message: { prefix: "chore(deps)" }, open-pull-requests-limit: 5 }
+  - { package-ecosystem: npm, directory: /apps/backoffice, schedule: { interval: weekly }, labels: [deps, backoffice], commit-message: { prefix: "chore(deps)" }, open-pull-requests-limit: 5 }
+  - { package-ecosystem: npm, directory: /apps/landing, schedule: { interval: weekly }, labels: [deps, landing], commit-message: { prefix: "chore(deps)" }, open-pull-requests-limit: 5 }
+  - { package-ecosystem: npm, directory: /firebase/functions, schedule: { interval: weekly }, labels: [deps, functions], commit-message: { prefix: "chore(deps)" }, open-pull-requests-limit: 5 }
+  - { package-ecosystem: npm, directory: /firebase, schedule: { interval: monthly }, labels: [deps, rules], commit-message: { prefix: "chore(deps)" } }
+  - { package-ecosystem: npm, directory: /, schedule: { interval: monthly }, labels: [deps, repo], commit-message: { prefix: "chore(deps)" } }
+  - { package-ecosystem: bundler, directory: /apps/mobile, schedule: { interval: monthly }, labels: [deps, mobile] }
+  - { package-ecosystem: gradle, directory: /apps/mobile/android, schedule: { interval: monthly }, labels: [deps, mobile] }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: monthly }, labels: [deps, ci], commit-message: { prefix: "ci" } }

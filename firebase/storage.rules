@@ -1,0 +1,159 @@
+rules_version = '2';
+
+// Regras de segurança do Firebase Storage - Deeko.
+// Publicar:  npm run firebase:regras:<ambiente>   (publica Firestore + Storage)
+// Testar:    npm run test:regras                  (emuladores; precisa de Java)
+//
+// Princípios:
+//  - Nada é público por omissão: tudo o que não está aqui está negado.
+//  - avatares/{uid}/{ficheiro}: só o dono escreve; qualquer utilizador autenticado
+//    pode ver (a foto aparece no perfil público, no feed, no ranking...).
+//  - Só imagens raster (JPEG/PNG/WebP). SVG fica de fora de propósito: pode conter scripts.
+//  - Tamanho máximo 2 MB (a app reduz a foto para 512x512 antes de enviar: ~100 KB).
+//  - publicacoes/{publicacaoId}/{ficheiro} (Fase 7): fotos (até 5 MB) e vídeos (até 50 MB) das publicações. O id
+//    da publicação começa pelo uid do autor (como as actividades), o que dispensa ler o Firestore. Só se CRIA
+//    (nunca se substitui); quem lê precisa de estar autenticado e do URL com token que só aparece na publicação
+//    (protegida pelas regras do Firestore). Listar a pasta: ninguém.
+//  - comprovativos/{pagamentoId}/{ficheiro} (Fase 11): comprovativos de transferência (imagem ou PDF, até 5 MB): o dono cria, ninguém lê da app.
+//  - O nome do ficheiro é controlado (avatar_<timestamp>.jpg): cada foto nova é um
+//    ficheiro novo (o URL muda, por isso não há fotos "presas" em cache) e a app
+//    apaga as anteriores.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    function dono(uid) {
+      return autenticado() && request.auth.uid == uid;
+    }
+
+    function imagemValida() {
+      return request.resource != null
+          && request.resource.contentType.matches('image/(jpeg|png|webp)')
+          && request.resource.size > 0
+          && request.resource.size <= 2 * 1024 * 1024;
+    }
+
+    match /avatares/{uid}/{ficheiro} {
+      // Ver uma foto: qualquer utilizador autenticado. Listar a pasta: só o dono
+      // (a app lista-a para apagar as fotos antigas).
+      allow get: if autenticado();
+      allow list: if dono(uid);
+
+      // Criar/substituir: só o dono, só imagens, só até ao tamanho máximo.
+      allow create, update: if dono(uid)
+        && ficheiro.matches('^avatar_[0-9]{10,16}\\.jpg$')
+        && imagemValida();
+
+      // Apagar não tem `request.resource` (por isso não pode partilhar a regra de cima).
+      allow delete: if dono(uid);
+    }
+
+    function doAutor(pubId) {
+      return autenticado() && pubId.matches(request.auth.uid + '-.+');
+    }
+
+    function fotoPublicacaoValida() {
+      return request.resource.contentType.matches('image/(jpeg|png|webp)')
+          && request.resource.size > 0
+          && request.resource.size <= 5 * 1024 * 1024;
+    }
+
+    function videoPublicacaoValido() {
+      return request.resource.contentType.matches('video/(mp4|quicktime)')
+          && request.resource.size > 0
+          && request.resource.size <= 50 * 1024 * 1024;
+    }
+
+    match /publicacoes/{pubId}/{ficheiro} {
+      allow get: if autenticado();
+      allow list: if false;
+      allow create: if doAutor(pubId)
+        && request.resource != null
+        && ficheiro.matches('^[a-zA-Z0-9_-]{6,60}\\.(jpg|jpeg|png|webp|mp4|mov)$')
+        // A extensão tem de corresponder ao tipo (uma foto não se faz passar por vídeo, nem o contrário).
+        && ((ficheiro.matches('.*\\.(jpg|jpeg|png|webp)$') && fotoPublicacaoValida())
+            || (ficheiro.matches('.*\\.(mp4|mov)$') && videoPublicacaoValido()));
+      allow update: if false;
+      allow delete: if doAutor(pubId);
+    }
+
+    // Fase 9 - capas das Matangas e banners dos eventos. Mesmo princípio das publicações: o id começa pelo uid de quem cria,
+    // o que dispensa ler o Firestore ANTES de a Matanga/evento existir. Depois de existir:
+    //  - Matanga: só o dono e os administradores mudam a capa (consulta cruzada ao documento de Kamone); quem a criou
+    //    e já saiu (ou a posse mudou) perde esse direito.
+    //  - Evento: o organizador (não muda).
+    function imagemCapaValida() {
+      return request.resource != null
+          && request.resource.contentType.matches('image/(jpeg|png|webp)')
+          && request.resource.size > 0
+          && request.resource.size <= 3 * 1024 * 1024;
+    }
+
+    function gestorMatanga(matangaId) {
+      return autenticado()
+          && firestore.exists(/databases/(default)/documents/matangas/$(matangaId)/kamones/$(request.auth.uid))
+          && firestore.get(/databases/(default)/documents/matangas/$(matangaId)/kamones/$(request.auth.uid)).data.papel in ['DONO', 'ADMIN'];
+    }
+
+    function podeMexerNaMatanga(matangaId) {
+      return gestorMatanga(matangaId)
+          || (doAutor(matangaId) && !firestore.exists(/databases/(default)/documents/matangas/$(matangaId)));
+    }
+
+    match /matangas/{matangaId}/{ficheiro} {
+      allow get: if autenticado();
+      allow list: if false;
+      allow create: if podeMexerNaMatanga(matangaId)
+        && ficheiro.matches('^capa_[0-9]{10,16}\\.jpg$')
+        && imagemCapaValida();
+      allow update: if false;
+      allow delete: if podeMexerNaMatanga(matangaId);
+    }
+
+    match /eventos/{eventoId}/{ficheiro} {
+      allow get: if autenticado();
+      allow list: if false;
+      allow create: if doAutor(eventoId)
+        && ficheiro.matches('^banner_[0-9]{10,16}\\.jpg$')
+        && imagemCapaValida();
+      allow update: if false;
+      allow delete: if doAutor(eventoId);
+    }
+
+    // Fase 11 - comprovativos de transferência. O id do pagamento começa pelo uid de quem paga (como as actividades). Só se CRIA
+    // (nunca se substitui) e só enquanto o pagamento existe, é uma transferência e está por pagar. Ninguém lê a partir da app,
+    // nem o dono: quem vê o comprovativo é a equipa, por um URL temporário que a Function adminComprovativoUrl gera (e audita).
+    function comprovativoValido(ficheiro) {
+      return request.resource != null
+          && request.resource.size > 0
+          && request.resource.size <= 5 * 1024 * 1024
+          && ((ficheiro.matches('.*\\.(jpg|jpeg|png|webp)$') && request.resource.contentType.matches('image/(jpeg|png|webp)'))
+              || (ficheiro.matches('.*\\.pdf$') && request.resource.contentType == 'application/pdf'));
+    }
+
+    function transferenciaPorPagar(pagamentoId) {
+      return firestore.exists(/databases/(default)/documents/pagamentos/$(pagamentoId))
+          && firestore.get(/databases/(default)/documents/pagamentos/$(pagamentoId)).data.utilizadorId == request.auth.uid
+          && firestore.get(/databases/(default)/documents/pagamentos/$(pagamentoId)).data.metodo == 'TRANSFERENCIA'
+          && firestore.get(/databases/(default)/documents/pagamentos/$(pagamentoId)).data.estado == 'PENDENTE';
+    }
+
+    match /comprovativos/{pagamentoId}/{ficheiro} {
+      allow read: if false;
+      allow create: if doAutor(pagamentoId)
+        && ficheiro.matches('^comprovativo_[0-9]{10,16}\\.(jpg|jpeg|png|webp|pdf)$')
+        && comprovativoValido(ficheiro)
+        && transferenciaPorPagar(pagamentoId);
+      allow update, delete: if false;
+    }
+
+    // Tudo o resto: negado.
+    match /{outro=**} {
+      allow read, write: if false;
+    }
+  }
+}

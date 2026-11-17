@@ -1,0 +1,50 @@
+name: Implementar site público (landing)
+
+# Só o site: publica o hosting do domínio da app (site `partilha`: landing + /convite + /p + .well-known).
+#   tag  landing-vX.Y.Z -> prod  |  manual -> o ambiente escolhido
+# (um push a main com alterações em apps/landing também é publicado em staging pelo workflow do Firebase.)
+on:
+  push:
+    tags: ['landing-v*']
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Ambiente
+        type: choice
+        options: [dev, staging, prod]
+        default: dev
+
+permissions:
+  contents: read
+
+jobs:
+  implementar:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.ambiente || 'prod' }}
+    env:
+      AMBIENTE: ${{ github.event_name == 'workflow_dispatch' && inputs.ambiente || 'prod' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Testes e build do site
+        working-directory: apps/landing
+        # LANDING_ENV (variável do ambiente, não segredo) = conteúdo do .env.<ambiente>: ver apps/landing/.env.example.
+        # Em prod o build recusa-se a correr sem os dados legais preenchidos.
+        env: { ENVF: "${{ vars.LANDING_ENV }}" }
+        run: |
+          printf '%s\n' "$ENVF" > ".env.$AMBIENTE"
+          npm ci
+          npm test
+          npm run build:$AMBIENTE
+      - name: Credenciais
+        env: { SA: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
+        run: |
+          if [ -z "$SA" ]; then echo "::error::Falta o segredo FIREBASE_SERVICE_ACCOUNT no ambiente $AMBIENTE."; exit 1; fi
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - name: Publicar hosting
+        working-directory: firebase
+        run: |
+          npm ci
+          npx firebase deploy --only hosting:partilha --project "$AMBIENTE" --non-interactive

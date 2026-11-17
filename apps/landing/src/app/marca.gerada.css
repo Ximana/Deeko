@@ -1,0 +1,13 @@
+/* ⚠️ FICHEIRO GERADO por packages/marca/gerar.js a partir de packages/marca/marca.json. Não editar à mão. */
+:root {
+  --marca: #7cff07;          /* verde-lima: preenchimentos (botões, destaques) */
+  --marca-escura: #2b8000;   /* texto/ligações sobre fundo claro */
+  --marca-suave: #f5ffe8;
+  --marca-borda: #d6ff9f;
+  --marca-sobre: #191919;    /* texto sobre --marca e cor do texto principal */
+  --verde-100: #e8ffcb;
+  --verde-300: #c0ff70;
+  --verde-700: #1e5c00;
+  --verde-escuro: #24400f;
+  --preto: #191919;
+}

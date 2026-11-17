@@ -1,0 +1,179 @@
+name: CI
+
+# Monorepo: cada parte só corre quando muda (ou quando muda algo de que depende).
+# Dependências cruzadas (de propósito): os testes da app e do back-office LEEM o código das Functions
+# (contratos), por isso uma alteração em firebase/functions também corre os testes dessas duas partes.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mudancas:
+    runs-on: ubuntu-latest
+    outputs:
+      mobile: ${{ steps.f.outputs.mobile }}
+      backoffice: ${{ steps.f.outputs.backoffice }}
+      landing: ${{ steps.f.outputs.landing }}
+      functions: ${{ steps.f.outputs.functions }}
+      regras: ${{ steps.f.outputs.regras }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: f
+        with:
+          filters: |
+            mobile:
+              - 'apps/mobile/**'
+              - 'firebase/functions/**'
+              - 'firebase/firestore.rules'
+              - 'packages/**'
+              - '.github/workflows/ci.yml'
+            backoffice:
+              - 'apps/backoffice/**'
+              - 'firebase/functions/**'
+              - 'firebase/firestore.rules'
+              - 'packages/**'
+              - '.github/workflows/ci.yml'
+            landing:
+              - 'apps/landing/**'
+              # os testes do site conferem pontos, convites, níveis e planos contra o servidor e a app:
+              - 'firebase/functions/pontuacao/**'
+              - 'firebase/functions/convites/**'
+              - 'firebase/hosting-partilha/**'
+              - 'apps/mobile/src/utils/niveis.js'
+              - 'apps/mobile/src/utils/subscricao.js'
+              - 'apps/mobile/src/config/subscricao.js'
+              - 'packages/**'
+              - '.github/workflows/ci.yml'
+            functions:
+              - 'firebase/functions/**'
+              - 'packages/**'
+              - '.github/workflows/ci.yml'
+            regras:
+              - 'firebase/firestore.rules'
+              - 'firebase/storage.rules'
+              - 'firebase/regras-tests/**'
+              - 'firebase/package*.json'
+              - '.github/workflows/ci.yml'
+
+  # Barato: corre SEMPRE. Apanha ficheiros gerados desactualizados e contratos quebrados.
+  verificar-repo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Marca (cores/constantes) em sincronia com packages/marca/marca.json
+        run: node packages/marca/gerar.js --verificar
+      - name: Contratos Functions <-> clientes (callables)
+        run: node packages/contratos/gerar.js --verificar
+
+  mobile:
+    needs: mudancas
+    if: needs.mudancas.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "apps/mobile/package-lock.json" }
+      - run: npm ci --ignore-scripts --legacy-peer-deps
+      # Os testes de paridade/contrato fazem require das Functions (resolvem as suas dependências):
+      - run: npm ci --prefix ../../firebase/functions
+      - run: npm run lint
+      - run: npm test -- --ci
+      - name: Configuração Firebase coerente (só informativo até haver projectos reais)
+        run: npm run firebase:verificar
+        continue-on-error: true
+
+  backoffice:
+    needs: mudancas
+    if: needs.mudancas.outputs.backoffice == 'true'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/backoffice } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "apps/backoffice/package-lock.json" }
+      - run: npm ci
+      - run: npm test
+      - name: Build de verificação (ambiente fictício)
+        run: |
+          printf 'NEXT_PUBLIC_DEEKO_AMBIENTE=dev\nNEXT_PUBLIC_FIREBASE_API_KEY=ci\nNEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=ci.firebaseapp.com\nNEXT_PUBLIC_FIREBASE_PROJECT_ID=ci\nNEXT_PUBLIC_FIREBASE_APP_ID=1:1:web:1\n' > .env.dev
+          npm run build:dev
+
+  landing:
+    needs: mudancas
+    if: needs.mudancas.outputs.landing == 'true'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/landing } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "apps/landing/package-lock.json" }
+      - run: npm ci
+      - run: npm test
+      - name: Build de verificação (dev, sem as exigências de produção)
+        run: npm run build:dev
+      - name: Rotas e ficheiros que não podem faltar no site exportado
+        run: |
+          test -f out/index.html && test -f out/privacidade/index.html && test -f out/eliminar-conta/index.html
+          test -f out/.well-known/apple-app-site-association && test -f out/.well-known/assetlinks.json && test -f out/og-padrao.png
+
+  functions:
+    needs: mudancas
+    if: needs.mudancas.outputs.functions == 'true'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: firebase/functions } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "firebase/functions/package-lock.json" }
+      - run: npm ci
+      - run: npm test
+
+  regras:
+    needs: mudancas
+    if: needs.mudancas.outputs.regras == 'true'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: firebase } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "firebase/package-lock.json" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm test
+
+  android:
+    needs: mudancas
+    if: needs.mudancas.outputs.mobile == 'true' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Há google-services do dev?
+        id: gs
+        env: { GS: "${{ secrets.GOOGLE_SERVICES_DEV }}" }
+        run: |
+          if [ -z "$GS" ]; then echo "tem=false" >> "$GITHUB_OUTPUT"; echo "::warning::Sem segredo GOOGLE_SERVICES_DEV: build Android saltado."; else echo "tem=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.gs.outputs.tem == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "apps/mobile/package-lock.json" }
+      - if: steps.gs.outputs.tem == 'true'
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - if: steps.gs.outputs.tem == 'true'
+        working-directory: apps/mobile
+        run: |
+          npm ci --ignore-scripts --legacy-peer-deps
+          echo '${{ secrets.GOOGLE_SERVICES_DEV }}' | base64 -d > android/app/src/dev/google-services.json
+          cd android && ./gradlew assembleDevDebug --no-daemon

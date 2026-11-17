@@ -1,0 +1,26 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.deeko",
+      "sha256_cert_fingerprints": ["COLOCA:AQUI:O:SHA256:DO:CERTIFICADO:DE:ASSINATURA:DA:LOJA"]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.deeko.staging",
+      "sha256_cert_fingerprints": ["COLOCA:AQUI:O:SHA256:DO:CERTIFICADO:DE:STAGING"]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.deeko.dev",
+      "sha256_cert_fingerprints": ["COLOCA:AQUI:O:SHA256:DO:DEBUG.KEYSTORE"]
+    }
+  }
+]

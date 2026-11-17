@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>Deeko</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- Fase 14: esquema próprio deeko:// (botão «Abrir na app» da página de partilha). Os Universal Links usam o
+	     entitlement com.apple.developer.associated-domains. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.deeko</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>deeko</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+	  <!-- Do not change NSAllowsArbitraryLoads to true, or you will risk app rejection! -->
+		<key>NSAllowsArbitraryLoads</key>
+		<false/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>A Deeko usa a tua localização para registar o percurso, a distância e o ritmo das tuas actividades.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Para continuares a registar a actividade com o ecrã bloqueado ou a app em segundo plano, a Deeko precisa de aceder à tua localização "Sempre".</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Para continuares a registar a actividade com o ecrã bloqueado ou a app em segundo plano, a Deeko precisa de aceder à tua localização "Sempre".</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Escolhe fotos e vídeos da tua galeria para publicar nas tuas actividades, Matanga e eventos.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Guarda na tua galeria a imagem de resumo da actividade.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Tira fotos e grava vídeos para as tuas publicações.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Grava o som dos vídeos que fazes com a câmara da app.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<!-- Continuar a gravar o percurso com a app em segundo plano. -->
+		<string>location</string>
+		<!-- Receber a notificação silenciosa do Firebase (SMS e, depois, push). -->
+		<string>remote-notification</string>
+	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Feather.ttf</string>
+		<string>MaterialCommunityIcons.ttf</string>
+		<string>Manrope-Regular.otf</string>
+		<string>Manrope-Medium.otf</string>
+		<string>Manrope-Semibold.otf</string>
+		<string>Manrope-Bold.otf</string>
+		<string>Manrope-ExtraBold.otf</string>
+	</array>
+	<key>UILaunchStoryboardName</key>
+	<string>BootSplash</string>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>arm64</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
+</dict>
+</plist>

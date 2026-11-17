@@ -1,0 +1,54 @@
+name: Implementar Firebase (regras, índices, Functions)
+
+# Parte "firebase" do monorepo: o seu ritmo de release é próprio.
+#   push a main            -> staging
+#   tag  firebase-vX.Y.Z   -> prod (com aprovação, se o ambiente `prod` tiver Required reviewers)
+#   manual                 -> o ambiente escolhido
+on:
+  push:
+    branches: [main]
+    paths: ['firebase/**', 'packages/**', 'apps/landing/**']
+    tags: ['firebase-v*']
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Ambiente
+        type: choice
+        options: [dev, staging, prod]
+        default: dev
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  implementar:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.ambiente || startsWith(github.ref, 'refs/tags/') && 'prod' || 'staging' }}
+    defaults: { run: { working-directory: firebase } }
+    env:
+      AMBIENTE: ${{ github.event_name == 'workflow_dispatch' && inputs.ambiente || startsWith(github.ref, 'refs/tags/') && 'prod' || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node ../packages/contratos/gerar.js --verificar
+      - run: npm ci --prefix functions
+      - run: npm --prefix functions test
+      - name: Credenciais
+        env: { SA: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
+        run: |
+          if [ -z "$SA" ]; then echo "::error::Falta o segredo FIREBASE_SERVICE_ACCOUNT no ambiente $AMBIENTE."; exit 1; fi
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+      - run: npm ci
+      # O hosting:partilha serve o site público (apps/landing): constrói-o primeiro (as variáveis do ambiente vêm de LANDING_ENV).
+      - name: Site público (apps/landing)
+        working-directory: apps/landing
+        env: { ENVF: "${{ vars.LANDING_ENV }}" }
+        run: |
+          printf '%s\n' "$ENVF" > ".env.$AMBIENTE"
+          npm ci
+          npm test
+          npm run build:$AMBIENTE
+      - run: npx firebase deploy --only firestore:rules,firestore:indexes,storage,functions,hosting:partilha --project "$AMBIENTE" --non-interactive

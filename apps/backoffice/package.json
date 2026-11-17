@@ -1,0 +1,23 @@
+{
+  "name": "deeko-backoffice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Back-office (Fase 5) do Deeko: gestão de regras de pontos, desafios, parceiros, recompensas, planos, utilizadores e actividades sinalizadas, com auditoria.",
+  "scripts": {
+    "dev": "node scripts/com-ambiente.mjs dev next dev -p 3100",
+    "dev:emuladores": "node scripts/com-ambiente.mjs emuladores next dev -p 3100",
+    "build:dev": "node scripts/com-ambiente.mjs dev next build",
+    "build:staging": "node scripts/com-ambiente.mjs staging next build",
+    "build:prod": "node scripts/com-ambiente.mjs prod next build",
+    "deploy:dev": "npm run build:dev && npx firebase-tools deploy --only hosting --project dev",
+    "deploy:staging": "npm run build:staging && npx firebase-tools deploy --only hosting --project staging",
+    "deploy:prod": "npm run build:prod && npx firebase-tools deploy --only hosting --project prod",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "firebase": "11.10.0",
+    "next": "15.5.28",
+    "react": "19.1.10",
+    "react-dom": "19.1.10"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "@deeko/contratos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Registo e verificação do contrato (callables) entre as Cloud Functions, a app e o back-office.",
+  "scripts": { "gerar": "node gerar.js", "verificar": "node gerar.js --verificar" }
+}

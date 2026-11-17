@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Builds de DESENVOLVIMENTO (Debug). Requer, na conta Apple Developer, as capabilities
+     Push Notifications e App Attest no App ID. -->
+<plist version="1.0">
+<dict>
+	<!-- SMS do Firebase Auth (notificação silenciosa) e, mais tarde, push (Fase 8). -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<!-- Sign in with Apple (exigido pela App Store porque a app oferece login com Google). Requer a capability
+	     "Sign in with Apple" no App ID da conta Apple Developer (ver docs/LOGIN_APPLE.md). -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+	<!-- App Check (App Attest). -->
+	<key>com.apple.developer.devicecheck.appattest-environment</key>
+	<string>development</string>
+	<!-- Fase 14: Universal Links (convites e publicações partilhadas). Requer a capability "Associated Domains" no App ID e o
+	     ficheiro apple-app-site-association nos domínios (partilha-web/.well-known). Ver docs/16. VALIDACAO_FASE14.md. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:dev.deeko.com</string>
+		<string>applinks:staging.deeko.com</string>
+	</array>
+</dict>
+</plist>

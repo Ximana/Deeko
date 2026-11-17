@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "COLOCA-AQUI-O-ID-DO-PROJECTO-DEV",
+    "dev": "COLOCA-AQUI-O-ID-DO-PROJECTO-DEV",
+    "staging": "COLOCA-AQUI-O-ID-DO-PROJECTO-STAGING",
+    "prod": "COLOCA-AQUI-O-ID-DO-PROJECTO-PROD"
+  }
+}

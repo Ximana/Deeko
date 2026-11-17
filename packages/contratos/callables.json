@@ -1,0 +1,386 @@
+{
+  "$comentario": "GERADO por packages/contratos/gerar.js - não editar à mão. Lista as callables das Cloud Functions e quem as chama (a API entre servidor e clientes).",
+  "total": 95,
+  "callables": {
+    "adminAjustarPontos": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminBalcaoRecentes": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminCancelarEvento": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminCancelarResgate": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminCancelarSubscricao": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminComprovativoUrl": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminConcluirReembolsosEvento": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminConferirRanking": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminConsultarResgate": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminConsultarUtilizadores": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminDecidirIndicacao": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminDecidirReembolso": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminDefinirConfigConvites": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminDefinirConfigEventosPagos": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminDefinirOperador": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminDefinirOrganizador": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminDefinirPapeis": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminDefinirUtilizadorActivo": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminDetalheUtilizador": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminEliminarEntidade": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminEnviarComunicado": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminEstadoPesquisa": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminEu": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminGuardarEntidade": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminGuardarRegras": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminInspeccionarPesquisa": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminLiquidarRepasse": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminListarConvites": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminListarEquipa": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminListarOperadores": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminMarcarPagamentoRevisto": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminModerarDenuncia": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminModerarMatanga": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminRecalcularRanking": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminRecalcularRepasse": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminReconciliarPagamento": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminReconstruirParticipacao": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminReconstruirPesquisa": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminReprocessarCancelamentoEvento": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminResumoConvites": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminRevisarComprovativo": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "adminValidarResgate": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "aplicarCodigoConvite": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "auditarSaldoUtilizador": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "bloquearUtilizador": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "cancelarEvento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "cancelarInscricaoEvento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "cancelarPagamento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "cancelarPedidoAmizade": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "cancelarPedidoMatanga": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "cancelarResgate": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "confirmarCodigoEmail": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "confirmarPresencaEvento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "convidarKamone": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "criarEvento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "criarMatanga": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "criarPagamento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "decidirInscricaoEvento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "definirPapelKamone": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "deixarDeSeguirUtilizador": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "denunciar": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "desbloquearUtilizador": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "editarEvento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "editarMatanga": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "eliminarMatanga": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "entrarMatanga": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "entrarMatangaPorCodigo": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "enviarCodigoEmail": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "enviarComprovativoPagamento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "enviarPedidoAmizade": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "inscreverEvento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "marcarEmailVerificado": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "marcarPresencaEvento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "obterConvite": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "participarDesafio": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "partilharPublicacao": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "pedirReembolsoPagamento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "pesquisar": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "procurarPessoas": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "publicarActividade": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "publicarDica": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "reavaliarActividade": {
+      "mobile": false,
+      "backoffice": true
+    },
+    "removerAmigo": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "removerKamone": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "renovarCodigoMatanga": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "renovarCodigoPresencaEvento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "resgatarRecompensa": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "responderConviteMatanga": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "responderPedidoAmizade": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "responderPedidoMatanga": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "sairMatanga": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "seguirUtilizador": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "sincronizarDesafio": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "transferirPosseMatanga": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "verificarPagamento": {
+      "mobile": true,
+      "backoffice": false
+    }
+  }
+}

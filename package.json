@@ -1,0 +1,38 @@
+{
+  "name": "deeko",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Deeko - monorepo: app mobile (React Native), site público (Next.js), back-office (Next.js) e backend Firebase (Functions, regras, hosting).",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "instalar": "npm --prefix apps/mobile install --legacy-peer-deps && npm --prefix apps/backoffice install && npm --prefix apps/landing install && npm --prefix firebase install && npm --prefix firebase/functions install && npm install",
+    "mobile": "npm --prefix apps/mobile run",
+    "backoffice": "npm --prefix apps/backoffice run",
+    "landing": "npm --prefix apps/landing run",
+    "firebase": "npm --prefix firebase run",
+    "functions": "npm --prefix firebase/functions run",
+    "marca:gerar": "node packages/marca/gerar.js",
+    "marca:verificar": "node packages/marca/gerar.js --verificar",
+    "contratos:gerar": "node packages/contratos/gerar.js",
+    "contratos:verificar": "node packages/contratos/gerar.js --verificar",
+    "identidade:gerar": "python3 scripts/gerar-identidade.py && python3 apps/mobile/scripts/gerar-icones.py",
+    "verificar": "npm run marca:verificar && npm run contratos:verificar",
+    "lint": "npm --prefix apps/mobile run lint",
+    "test:mobile": "npm --prefix apps/mobile test",
+    "test:backoffice": "npm --prefix apps/backoffice test",
+    "test:landing": "npm --prefix apps/landing test",
+    "test:functions": "npm --prefix firebase/functions test",
+    "test:regras": "npm --prefix firebase test",
+    "test": "npm run verificar && npm run test:functions && npm run test:backoffice && npm run test:landing && npm run test:mobile",
+    "test:tudo": "npm test && npm run test:regras",
+    "prepare": "husky || true"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.0.0",
+    "@commitlint/config-conventional": "^19.0.0",
+    "husky": "^9.0.0",
+    "lint-staged": "^15.0.0"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "_AVISO": "FICHEIRO MODELO - substitui pelo google-services.json descarregado do teu NOVO projecto Firebase (Definições do projecto > As tuas apps > Android, package com.deeko). Ver docs/1. CONFIGURAR_FIREBASE.md e docs/RENOMEACAO_DEEKO.md.",
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "COLOCA-AQUI-O-ID-DO-PROJECTO-DEV",
+    "storage_bucket": "COLOCA-AQUI-O-ID-DO-PROJECTO-DEV.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+        "android_client_info": {
+          "package_name": "com.deeko"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "SUBSTITUIR-PELA-API-KEY-DO-NOVO-PROJECTO"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,18 @@
+{
+  "$comentario": "FONTE ÚNICA da identidade Deeko. Edita aqui e corre `node packages/marca/gerar.js` (ou `npm run marca:gerar` na raiz). Não edites os ficheiros *.gerada.* à mão.",
+  "nome": "Deeko",
+  "cores": {
+    "verde": "#7CFF07",
+    "preto": "#191919",
+    "verde50": "#F5FFE8",
+    "verde100": "#E8FFCB",
+    "verde200": "#D6FF9F",
+    "verde300": "#C0FF70",
+    "verde600": "#2B8000",
+    "verde700": "#1E5C00",
+    "verdeEscuro": "#24400F"
+  },
+  "negocio": {
+    "codigoPrefixo": "DEEKO"
+  }
+}

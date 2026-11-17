@@ -1,0 +1,26 @@
+{
+  "name": "deeko-firebase",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend como código do Deeko: regras do Firestore/Storage, índices, hosting do site público (apps/landing) e da página de partilha e (em ./functions) as Cloud Functions.",
+  "scripts": {
+    "emuladores": "firebase emulators:start --only auth,firestore,storage,functions",
+    "test": "firebase emulators:exec --only firestore,storage --project demo-deeko \"jest --config jest.regras.config.js\"",
+    "test:functions": "npm --prefix functions test",
+    "deploy:regras:dev": "firebase deploy --only firestore:rules,firestore:indexes,storage --project dev",
+    "deploy:regras:staging": "firebase deploy --only firestore:rules,firestore:indexes,storage --project staging",
+    "deploy:regras:prod": "firebase deploy --only firestore:rules,firestore:indexes,storage --project prod",
+    "deploy:funcoes:dev": "npm --prefix functions ci && firebase deploy --only functions --project dev",
+    "deploy:funcoes:staging": "npm --prefix functions ci && firebase deploy --only functions --project staging",
+    "deploy:funcoes:prod": "npm --prefix functions ci && firebase deploy --only functions --project prod",
+    "deploy:partilha:dev": "npm --prefix ../apps/landing run build:dev && firebase deploy --only hosting:partilha,functions:paginaPartilha --project dev",
+    "deploy:partilha:staging": "npm --prefix ../apps/landing run build:staging && firebase deploy --only hosting:partilha,functions:paginaPartilha --project staging",
+    "deploy:partilha:prod": "npm --prefix ../apps/landing run build:prod && firebase deploy --only hosting:partilha,functions:paginaPartilha --project prod"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.0.0",
+    "firebase-tools": "^14.0.0",
+    "jest": "^29.7.0"
+  }
+}

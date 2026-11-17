@@ -1,0 +1,23 @@
+# ---- geral (monorepo) ----
+node_modules/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+!.env.*.example
+.idea/
+.vscode/*
+!.vscode/extensions.json
+coverage/
+.turbo/
+
+# ---- Firebase ----
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+firebase/functions/.env
+firebase/functions/.env.*
+!firebase/functions/.env.example
+firebase/functions/.secret.local

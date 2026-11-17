@@ -1,0 +1,6 @@
+{
+  "_leia-me": "Substitui este ficheiro pelo google-services.json DESTE ambiente (Consola Firebase > Definições do projecto > As tuas apps > Android) e apaga o sufixo .example. O package_name tem de ser: com.deeko.staging.",
+  "project_info": { "project_number": "000000000000", "project_id": "COLOCA-AQUI-O-ID-DO-PROJECTO", "storage_bucket": "COLOCA-AQUI.firebasestorage.app" },
+  "client": [],
+  "configuration_version": "1"
+}

@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.env.dev
+.env.staging
+.env.prod
+.firebase/
+*.log
+# copiados de firebase/hosting-partilha por scripts/sincronizar-partilha.mjs (a fonte é lá)
+public/.well-known/

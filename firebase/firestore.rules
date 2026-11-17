@@ -1,0 +1,844 @@
+rules_version = '2';
+
+// Regras de segurança do Firestore - Deeko.
+// Publicar:  npm run firebase:regras
+//
+// Princípios:
+//  - Nada é público por omissão: tudo o que não está aqui está negado.
+//  - O perfil privado (NIF, contacto, email) só é lido/escrito pelo próprio.
+//  - Os campos de gamificação (saldoPontos, totalActividades, distanciaTotalKm,
+//    diasConsistentesSeguidos, desafiosConcluidos...) NÃO podem ser alterados pelo cliente:
+//    só as Cloud Functions os escrevem (o Admin SDK ignora as regras). Fase 4.
+//  - "emailVerificado"/"contactoVerificado" são validados contra o token do
+//    Firebase Auth, por isso o cliente não os pode falsificar.
+//  - 1 conta por NIF: a reserva nifs/{nif} só pode ser criada uma vez.
+//  - O perfil público (nome, avatar) é sempre igual ao privado: a regra de
+//    actualização do perfil exige que o perfil público seja alterado no MESMO lote.
+//  - Dispositivos (utilizadores/{uid}/dispositivos): privados do dono.
+//  - Actividades (Fase 3): o id começa por "{uid}-" (gerado no telemóvel), o que permite
+//    saber de quem é um documento/segmento SEM ler outros documentos (as regras têm um
+//    limite de 20 leituras por lote e uma actividade longa grava dezenas de segmentos).
+//    O cliente cria a actividade (sempre PENDENTE, sem pontos) e os segmentos do percurso;
+//    depois só pode marcá-la como eliminada. Validação e pontos: só o servidor (Fase 4).
+//  - Pontos (Fase 4): o LIVRO (utilizadores/{uid}/transaccoes) é só leitura para o dono e
+//    ninguém o escreve do cliente; idem os dias de actividade.
+//  - Back-office (Fase 5): papéis por custom claims (`admin`, `moderador`, `parceiros`).
+//    As claims só dão LEITURA aqui (catálogo completo, actividades a rever, auditoria). TODA a
+//    escrita do back-office (regras de pontos, desafios, parceiros, recompensas, planos, papéis,
+//    contas) passa pelas Cloud Functions `admin*`, que validam e escrevem a AUDITORIA na mesma
+//    operação. Por isso o cliente não escreve nestas colecções, nem sendo administrador - uma
+//    escrita directa não deixaria rasto (a Fase 4 permitia ao admin escrever as regras de
+//    pontuação directamente: corrigido).
+//    A app (utilizadores normais) só vê o que está ACTIVO.
+//  - Desafios e conquistas (Fase 6): participar e o progresso são do servidor (Functions); o
+//    cliente só LÊ a sua participação e as suas conquistas. Ninguém escreve do cliente.
+//  - Social (Fase 7): amizades (SIMÉTRICAS: dois documentos A_B e B_A), pedidos, seguidores, bloqueios, feeds,
+//    denúncias e rankings são escritos SÓ pelo servidor. O cliente escreve apenas o que é dele sem efeitos
+//    colaterais: kule (publicacoes/{id}/reaccoes/{uid}), dicas (…/comentarios), guardar/ocultar e apagar as
+//    suas publicações. Quem vê o quê: `podeVerPublicacao` (público, ou amigo, e nunca com bloqueio entre os dois).
+//    Os contadores das publicações são recalculados por Function (nunca pelo cliente).
+//  - Pagamentos (Fase 11): `pagamentos/{uid}-{pedidoId}` e a subscrição são escritos SÓ pelo servidor; o dono lê (tempo real); admin lê todos.
+//  - Notificações (Fase 8): `utilizadores/{uid}/notificacoes` é escrita só pelo servidor; o dono lê, marca como lida e apaga.
+//    As preferências por tipo (`notificacoesAmigos`, `notificacoesInteraccoes`, `notificacoesDesafios`, `notificarBeneficios`,
+//    `notificacoesPush`) são lidas pelas Functions ANTES de enviar: o que o utilizador desliga deixa de ser enviado.
+//    `comunicados` (registo dos envios do back-office) é só leitura para administradores.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------ utilitários
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    function dono(uid) {
+      return autenticado() && request.auth.uid == uid;
+    }
+
+    function nomeValido(nome) {
+      return nome is string && nome.size() >= 3 && nome.size() <= 80;
+    }
+
+    // Só https (nada de javascript:, file:, http:). As fotos vêm do Firebase Storage
+    // (avatares/{uid}/...) ou do Google (foto da conta, no registo).
+    function urlOuNulo(valor) {
+      return valor == null
+          || (valor is string && valor.size() <= 2048 && valor.matches('^https://.*'));
+    }
+
+    function generoValido(g) {
+      return g in ['MASCULINO', 'FEMININO', 'OUTRO'];
+    }
+
+    function cidadeValida(c) {
+      return c is string && c.size() >= 2 && c.size() <= 60;
+    }
+
+    // Preferências do utilizador: só chaves conhecidas e só booleanos.
+    // Para acrescentar uma, põe-na aqui E em PREFERENCIAS_OMISSAO (services/firebase/perfil.js).
+    function preferenciasValidas(p) {
+      return p is map
+          && p.keys().hasOnly(['notificarBeneficios', 'notificacoesPush', 'notificacoesAmigos', 'notificacoesInteraccoes', 'notificacoesDesafios', 'notificacoesComunidade', 'usarQuilometros', 'perfilPublico', 'partilharActividades', 'partilharLocalizacao', 'consentimentoMarketing'])
+          && (!('notificarBeneficios' in p) || p.notificarBeneficios is bool)
+          && (!('notificacoesPush' in p) || p.notificacoesPush is bool)
+          && (!('notificacoesAmigos' in p) || p.notificacoesAmigos is bool)
+          && (!('notificacoesInteraccoes' in p) || p.notificacoesInteraccoes is bool)
+          && (!('notificacoesDesafios' in p) || p.notificacoesDesafios is bool)
+          && (!('notificacoesComunidade' in p) || p.notificacoesComunidade is bool)
+          && (!('usarQuilometros' in p) || p.usarQuilometros is bool)
+          && (!('perfilPublico' in p) || p.perfilPublico is bool)
+          && (!('partilharActividades' in p) || p.partilharActividades is bool)
+          && (!('partilharLocalizacao' in p) || p.partilharLocalizacao is bool)
+          && (!('consentimentoMarketing' in p) || p.consentimentoMarketing is bool);
+    }
+
+    // ------------------------------------------------- papéis do back-office (Fase 5)
+    function eAdmin() {
+      return autenticado() && request.auth.token.admin == true;
+    }
+
+    function eModerador() {
+      return eAdmin() || (autenticado() && request.auth.token.moderador == true);
+    }
+
+    function eGestorParceiros() {
+      return eAdmin() || (autenticado() && request.auth.token.parceiros == true);
+    }
+
+    // ------------------------------------------------- social (Fase 7)
+    function bloqueioEntre(a, b) {
+      return exists(doc('bloqueios', a + '_' + b));
+    }
+
+    // Bloqueio em qualquer dos sentidos entre o utilizador autenticado e `outro`.
+    function haBloqueio(outro) {
+      return bloqueioEntre(request.auth.uid, outro) || bloqueioEntre(outro, request.auth.uid);
+    }
+
+    // As amizades são simétricas: UM só exists() chega.
+    function amigoDe(outro) {
+      return exists(doc('amizades', request.auth.uid + '_' + outro));
+    }
+
+    // Quem pode ver uma publicação: moderação; o autor (excepto as removidas); ou, estando ACTIVA, qualquer
+    // pessoa se for pública / só os amigos se for de amigos - sempre sem bloqueio entre os dois.
+    function podeVerPublicacao(p) {
+      return autenticado() && (
+        eModerador()
+        || (p.autorId == request.auth.uid && p.estado != 'REMOVIDA')
+        || (p.estado == 'ACTIVA' && !haBloqueio(p.autorId) && (p.visibilidade == 'PUBLICA' || amigoDe(p.autorId)))
+      );
+    }
+
+    function publicacaoActiva(p) {
+      return p.estado == 'ACTIVA' && podeVerPublicacao(p);
+    }
+
+    function textoOuNulo(valor, max) {
+      return valor == null || (valor is string && valor.size() <= max);
+    }
+
+    function doc(colecao, id) {
+      return /databases/$(database)/documents/$(colecao)/$(id);
+    }
+
+    // ------------------------------------------------- perfil privado (dono)
+    function perfilNovoValido(d, uid) {
+      return d.keys().hasOnly([
+               'uid', 'nome', 'email', 'nif', 'contacto', 'genero', 'pais', 'cidade',
+               'actividadePrincipal', 'actividadesPrincipais', 'objectivo',
+               'avatarUrl', 'pesoKg', 'preferencias', 'metodoRegisto', 'emailVerificado', 'contactoVerificado',
+               'totalActividades', 'diasConsistentesSeguidos', 'desafiosConcluidos', 'saldoPontos',
+               'distanciaTotalKm', 'criadoEm', 'actualizadoEm'
+             ])
+          && d.keys().hasAll([
+               'uid', 'nome', 'email', 'nif', 'contacto', 'genero', 'pais', 'cidade',
+               'metodoRegisto', 'emailVerificado', 'contactoVerificado',
+               'totalActividades', 'diasConsistentesSeguidos', 'desafiosConcluidos', 'saldoPontos',
+               'criadoEm', 'actualizadoEm'
+             ])
+          && d.uid == uid
+          && nomeValido(d.nome)
+          && d.email is string && d.email == request.auth.token.email
+          && d.nif is string && d.nif.matches('^[A-Z0-9]{9,14}$')
+          && d.contacto is string && d.contacto.matches('^\\+[0-9]{7,18}$')
+          && generoValido(d.genero)
+          && d.pais is string && d.pais.size() == 2
+          && cidadeValida(d.cidade)
+          && textoOuNulo(d.get('actividadePrincipal', null), 30)
+          && d.get('actividadesPrincipais', []) is list && d.get('actividadesPrincipais', []).size() <= 10
+          && textoOuNulo(d.get('objectivo', null), 30)
+          && urlOuNulo(d.get('avatarUrl', null))
+          && d.get('pesoKg', null) == null
+          && preferenciasValidas(d.get('preferencias', {}))
+          && d.metodoRegisto in ['email', 'google', 'apple']
+          // Verificações: têm de coincidir com o que o Firebase Auth garante.
+          && d.emailVerificado == (request.auth.token.email_verified == true)
+          && d.contactoVerificado == ('phone_number' in request.auth.token)
+          // Gamificação: começa sempre a zero.
+          && d.totalActividades == 0
+          && d.diasConsistentesSeguidos == 0
+          && d.desafiosConcluidos == 0
+          && d.saldoPontos == 0
+          && d.get('distanciaTotalKm', 0) == 0
+          && d.criadoEm == request.time
+          && d.actualizadoEm == request.time
+          // A reserva do NIF tem de ser criada no mesmo lote, para esta conta.
+          && getAfter(doc('nifs', d.nif)).data.uid == uid;
+    }
+
+    match /utilizadores/{uid} {
+      allow read: if dono(uid);
+      allow create: if dono(uid) && perfilNovoValido(request.resource.data, uid);
+
+      // Só estes campos. NIF, email, contacto, verificações e gamificação são imutáveis.
+      // O documento resultante tem de continuar válido (mesmas regras do registo) e o
+      // perfil público tem de ficar igual no mesmo lote (nome + avatar).
+      allow update: if dono(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'nome', 'avatarUrl', 'pesoKg', 'genero', 'pais', 'cidade',
+             'actividadePrincipal', 'actividadesPrincipais', 'objectivo', 'preferencias', 'actualizadoEm'
+           ])
+        && nomeValido(request.resource.data.nome)
+        && urlOuNulo(request.resource.data.get('avatarUrl', null))
+        && (request.resource.data.get('pesoKg', null) == null
+            || (request.resource.data.pesoKg is number
+                && request.resource.data.pesoKg >= 20
+                && request.resource.data.pesoKg <= 400))
+        && generoValido(request.resource.data.genero)
+        && request.resource.data.pais is string && request.resource.data.pais.size() == 2
+        && cidadeValida(request.resource.data.cidade)
+        && textoOuNulo(request.resource.data.get('actividadePrincipal', null), 30)
+        && request.resource.data.get('actividadesPrincipais', []) is list
+        && request.resource.data.get('actividadesPrincipais', []).size() <= 10
+        && textoOuNulo(request.resource.data.get('objectivo', null), 30)
+        && preferenciasValidas(request.resource.data.get('preferencias', {}))
+        && request.resource.data.actualizadoEm == request.time
+        && getAfter(doc('perfisPublicos', uid)).data.nome == request.resource.data.nome
+        && getAfter(doc('perfisPublicos', uid)).data.get('avatarUrl', null)
+             == request.resource.data.get('avatarUrl', null);
+
+      allow delete: if dono(uid);
+
+      // ---------------------------------------- livro de pontos (Fase 4) - só leitura
+      // Imutável: cada movimento (GANHO_ACTIVIDADE, BONUS_*, ESTORNO...) é acrescentado pelas
+      // Cloud Functions, na mesma transacção que actualiza `saldoPontos`. O dono vê o extracto
+      // (ordenado por `seq`); nenhum cliente cria, altera ou apaga movimentos.
+      match /transaccoes/{movimentoId} {
+        allow read: if dono(uid);
+        allow write: if false;
+      }
+
+      // Subscrição (Fase 11/12): `actual` = plano, estado (ACTIVA|EXPIRADA|CANCELADA) e fim. Só o servidor a escreve: o motor de pagamentos
+      // (pagar/reembolsar), o job de expiração e o cancelamento pela equipa. O admin lê todas pela regra de grupo mais abaixo.
+      match /subscricao/{id} {
+        allow read: if dono(uid);
+        allow write: if false;
+      }
+
+      // Conquistas obtidas (Fase 6): cópia da definição + `obtidaEm`. Só o servidor as atribui.
+      match /conquistas/{conquistaId} {
+        allow read: if dono(uid);
+        allow write: if false;
+      }
+
+      // Auxiliar do servidor (sequência de dias, bónus e tecto diários). O dono pode lê-la.
+      match /diasActivos/{dia} {
+        allow read: if dono(uid);
+        allow write: if false;
+      }
+
+      // ---------------------------------- guardadas e ocultas (Fase 7) - privadas do dono
+      match /guardadas/{publicacaoId} {
+        allow read, delete: if dono(uid);
+        allow create: if dono(uid)
+          && request.resource.data.keys().hasOnly(['publicacaoId', 'em'])
+          && request.resource.data.publicacaoId == publicacaoId
+          && request.resource.data.em == request.time;
+        allow update: if false;
+      }
+
+      match /ocultas/{publicacaoId} {
+        allow read, delete: if dono(uid);
+        allow create: if dono(uid)
+          && request.resource.data.keys().hasOnly(['publicacaoId', 'em'])
+          && request.resource.data.publicacaoId == publicacaoId
+          && request.resource.data.em == request.time;
+        allow update: if false;
+      }
+
+      // ------------------------------------------------ notificações (Fase 8) - lista in-app
+      // Criadas SÓ pelas Functions (gatilhos de cada módulo). O dono lê a sua lista, marca como lida
+      // (apenas `lida` false -> true e `lidaEm`) e apaga. Nada mais se altera do cliente: o texto e o destino
+      // são do servidor. O contador de não lidas é uma consulta (`lida == false`).
+      match /notificacoes/{notificacaoId} {
+        allow read: if dono(uid);
+        allow create: if false;
+        allow update: if dono(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lida', 'lidaEm'])
+          && resource.data.lida == false
+          && request.resource.data.lida == true
+          && request.resource.data.lidaEm == request.time;
+        allow delete: if dono(uid);
+      }
+
+      // ------------------------------------------------ dispositivos (só o dono)
+      // Um documento por instalação da app (id = id da instalação do Firebase):
+      // alimenta o ecrã "Sessões activas" e guarda o token FCM para as notificações.
+      // Terminar a sessão de outro dispositivo = apagar o documento dele (esse
+      // dispositivo, ao dar por isso, termina a sessão).
+      match /dispositivos/{dispositivoId} {
+        function dispositivoValido(d) {
+          return d.keys().hasOnly([
+                   'instalacaoId', 'plataforma', 'modelo', 'versaoSistema', 'versaoApp',
+                   'fcmToken', 'pushActivo', 'criadoEm', 'ultimoAcesso'
+                 ])
+              && d.keys().hasAll(['instalacaoId', 'plataforma', 'criadoEm', 'ultimoAcesso'])
+              && d.instalacaoId == dispositivoId
+              && dispositivoId.size() >= 8 && dispositivoId.size() <= 128
+              && d.plataforma in ['android', 'ios']
+              && textoOuNulo(d.get('modelo', null), 80)
+              && textoOuNulo(d.get('versaoSistema', null), 40)
+              && textoOuNulo(d.get('versaoApp', null), 40)
+              && textoOuNulo(d.get('fcmToken', null), 4096)
+              && (d.get('pushActivo', false) is bool)
+              && d.ultimoAcesso == request.time;
+        }
+
+        allow read: if dono(uid);
+        allow create: if dono(uid)
+          && dispositivoValido(request.resource.data)
+          && request.resource.data.criadoEm == request.time;
+        // `criadoEm` e `instalacaoId` nunca mudam.
+        allow update: if dono(uid)
+          && dispositivoValido(request.resource.data)
+          && request.resource.data.criadoEm == resource.data.criadoEm
+          && request.resource.data.instalacaoId == resource.data.instalacaoId;
+        allow delete: if dono(uid);
+      }
+    }
+
+    // ------------------------------------------- perfil público (toda a gente)
+    match /perfisPublicos/{uid} {
+      // Fase 7: um perfil bloqueado (nos dois sentidos) não se vê, e ninguém lista os perfis (a pesquisa de
+      // pessoas é a Function `procurarPessoas`, que esconde bloqueados). O servidor acrescenta a este
+      // documento estatísticas, contadores e campos de pesquisa; o dono só altera `nome` e `avatarUrl`.
+      allow get: if autenticado() && (dono(uid) || !haBloqueio(uid));
+      allow list: if false;
+
+      allow create: if dono(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'nome', 'avatarUrl', 'criadoEm'])
+        && request.resource.data.keys().hasAll(['uid', 'nome', 'criadoEm'])
+        && request.resource.data.uid == uid
+        && nomeValido(request.resource.data.nome)
+        && urlOuNulo(request.resource.data.get('avatarUrl', null))
+        && request.resource.data.criadoEm == request.time;
+
+      allow update: if dono(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'avatarUrl'])
+        && nomeValido(request.resource.data.nome)
+        && urlOuNulo(request.resource.data.get('avatarUrl', null))
+        // Tem de ser igual ao perfil privado (que é alterado no mesmo lote).
+        && getAfter(doc('utilizadores', uid)).data.nome == request.resource.data.nome
+        && getAfter(doc('utilizadores', uid)).data.get('avatarUrl', null)
+             == request.resource.data.get('avatarUrl', null);
+
+      allow delete: if dono(uid);
+    }
+
+    // ------------------------------------------------ reserva de NIF (1 por NIF)
+    // O id do documento é o NIF. Como `update` está negado, uma segunda criação do
+    // mesmo NIF (que já existe) é recusada -> garante unicidade. Ninguém lê estes
+    // documentos (evita descobrir NIFs registados).
+    match /nifs/{nif} {
+      allow read, update: if false;
+
+      allow create: if autenticado()
+        && nif.matches('^[A-Z0-9]{9,14}$')
+        && request.resource.data.keys().hasOnly(['uid', 'criadoEm'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.criadoEm == request.time
+        // Só se pode reservar o NIF que consta do próprio perfil (criado no mesmo lote).
+        && getAfter(doc('utilizadores', request.auth.uid)).data.nif == nif;
+
+      allow delete: if autenticado() && (resource == null || resource.data.uid == request.auth.uid);
+    }
+
+    // Códigos de verificação de email: só as Cloud Functions (Admin SDK) lhes tocam.
+    match /verificacoesEmail/{id} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------- actividades (Fase 3)
+    // actividades/{id}                  resumo + métricas + resumoPercurso
+    // actividades/{id}/segmentos/{n}    percurso bruto em blocos de 500 pontos (D2)
+    // Os limites numéricos espelham LIMITES em src/utils/actividadeModelo.js e
+    // src/utils/percurso.js - mantém os dois em sincronia.
+
+    // O id do documento começa pelo uid de quem o cria.
+    function idDoDono(id) {
+      return autenticado() && id.matches(request.auth.uid + '-.+');
+    }
+
+    function inteiroEntre(v, min, max) {
+      return v is int && v >= min && v <= max;
+    }
+
+    function numeroEntre(v, min, max) {
+      return v is number && v >= min && v <= max;
+    }
+
+    function numeroOuNuloEntre(v, min, max) {
+      return v == null || numeroEntre(v, min, max);
+    }
+
+    function resumoPercursoValido(r) {
+      return r is map
+          && r.keys().hasOnly(['numPontos', 'numSegmentos', 'inicio', 'fim', 'limites', 'polilinha'])
+          && inteiroEntre(r.numPontos, 0, 20000)
+          && inteiroEntre(r.numSegmentos, 0, 40)
+          && (r.inicio == null || r.inicio is map)
+          && (r.fim == null || r.fim is map)
+          && (r.limites == null || r.limites is map)
+          && r.polilinha is list && r.polilinha.size() <= 400;
+    }
+
+    function actividadeCriavel(d) {
+      return d.keys().hasOnly([
+            'utilizadorId', 'tipo', 'titulo', 'inicio', 'fim', 'duracaoSeg', 'duracaoMin',
+            'distanciaKm', 'ritmoMedioSegKm', 'velocidadeMediaKmH', 'velocidadeMaximaKmH',
+            'elevacaoGanhoM', 'calorias', 'splits', 'resumoPercurso', 'percursoReduzido',
+            'contadoresGps', 'verificacaoLocal', 'pontosEstimados', 'origem', 'versaoApp',
+            'plataforma', 'estadoValidacao', 'eliminada', 'criadoEm',
+            // Facultativos dados ao terminar (não são exigidos pelo hasAll abaixo).
+            'descricao', 'dificuldade', 'dispositivos'
+          ])
+          // O cliente envia SEMPRE todos os campos (os opcionais vão a null).
+          && d.keys().hasAll([
+            'utilizadorId', 'tipo', 'titulo', 'inicio', 'fim', 'duracaoSeg', 'duracaoMin',
+            'distanciaKm', 'ritmoMedioSegKm', 'velocidadeMediaKmH', 'velocidadeMaximaKmH',
+            'elevacaoGanhoM', 'calorias', 'splits', 'resumoPercurso', 'percursoReduzido',
+            'contadoresGps', 'verificacaoLocal', 'pontosEstimados', 'origem', 'versaoApp',
+            'plataforma', 'estadoValidacao', 'eliminada', 'criadoEm'
+          ])
+          && d.utilizadorId == request.auth.uid
+          && d.tipo in ['CORRIDA', 'CICLISMO', 'CAMINHADA']
+          && d.titulo is string && d.titulo.size() >= 1 && d.titulo.size() <= 80
+          && d.inicio is timestamp && d.fim is timestamp
+          && d.inicio > timestamp.date(2020, 1, 1)
+          && d.fim > d.inicio
+          // Tolerância de 10 min para relógios ligeiramente adiantados.
+          && d.fim <= request.time + duration.value(10, 'm')
+          && inteiroEntre(d.duracaoSeg, 1, 172800)
+          && inteiroEntre(d.duracaoMin, 1, 2880)
+          && numeroEntre(d.distanciaKm, 0, 1000)
+          && numeroOuNuloEntre(d.ritmoMedioSegKm, 0, 100000)
+          && numeroOuNuloEntre(d.velocidadeMediaKmH, 0, 500)
+          && numeroOuNuloEntre(d.velocidadeMaximaKmH, 0, 500)
+          && numeroOuNuloEntre(d.elevacaoGanhoM, 0, 100000)
+          && numeroOuNuloEntre(d.calorias, 0, 100000)
+          && d.splits is list && d.splits.size() <= 400
+          && resumoPercursoValido(d.resumoPercurso)
+          && d.percursoReduzido is bool
+          && d.contadoresGps is map
+          && d.contadoresGps.keys().hasOnly(['recebidos', 'ficticios'])
+          && inteiroEntre(d.contadoresGps.recebidos, 0, 1000000)
+          && inteiroEntre(d.contadoresGps.ficticios, 0, 1000000)
+          && d.verificacaoLocal is map
+          && d.verificacaoLocal.keys().hasOnly(['valida', 'motivos'])
+          && d.verificacaoLocal.valida is bool
+          && d.verificacaoLocal.motivos is list && d.verificacaoLocal.motivos.size() <= 10
+          && inteiroEntre(d.pontosEstimados, 0, 100000)
+          && d.origem in ['APP', 'MIGRADA']
+          && textoOuNulo(d.versaoApp, 40)
+          && (d.plataforma == null || d.plataforma in ['android', 'ios'])
+          // Validação e pontos são do servidor: o cliente só pode criar "PENDENTE", sem pontos.
+          && d.estadoValidacao == 'PENDENTE'
+          && d.eliminada == false
+          && (!('descricao' in d) || (d.descricao is string && d.descricao.size() >= 1 && d.descricao.size() <= 300))
+          && (!('dificuldade' in d) || d.dificuldade in ['FACIL', 'MODERADA', 'DIFICIL', 'MUITO_DIFICIL'])
+          && (!('dispositivos' in d) || (d.dispositivos is list && d.dispositivos.size() >= 1 && d.dispositivos.size() <= 5))
+          && d.criadoEm == request.time;
+    }
+
+    // Único campo que o cliente altera depois: eliminar (uma vez, sem voltar atrás).
+    function eliminacaoValida(antes, depois) {
+      return depois.diff(antes).affectedKeys().hasOnly(['eliminada', 'eliminadaEm', 'actualizadoEm'])
+          && antes.eliminada == false
+          && depois.eliminada == true
+          && depois.eliminadaEm == request.time
+          && depois.actualizadoEm == request.time;
+    }
+
+    function segmentoValido(d) {
+      return d.keys().hasOnly(['n', 'qtd', 'de', 'ate', 'pts'])
+          && inteiroEntre(d.n, 0, 39)
+          && inteiroEntre(d.qtd, 1, 500)
+          && inteiroEntre(d.de, 0, 9999999999999)
+          && inteiroEntre(d.ate, 0, 9999999999999)
+          // 5 números por ponto (lat, lon, t, precisão, altitude): ver utils/percurso.js
+          && d.pts is list && d.pts.size() == d.qtd * 5;
+    }
+
+    match /actividades/{id} {
+      // Um documento pelo id (também de um que ainda não existe: é a "sonda" da fila de envio).
+      // Moderadores (e admins) lêem qualquer uma, para rever as sinalizadas (Fase 5).
+      allow get: if idDoDono(id) || eModerador();
+      // Listas: o cliente tem de filtrar por utilizadorId (e o filtro tem de bater certo);
+      // a equipa de moderação lista por estadoValidacao.
+      allow list: if (autenticado() && resource.data.utilizadorId == request.auth.uid) || eModerador();
+      allow create: if idDoDono(id) && actividadeCriavel(request.resource.data);
+      allow update: if idDoDono(id)
+          && resource.data.utilizadorId == request.auth.uid
+          && eliminacaoValida(resource.data, request.resource.data);
+      // Apagar de vez: só o servidor (estorno de pontos primeiro - Fase 4).
+      allow delete: if false;
+
+      match /segmentos/{n} {
+        allow read: if idDoDono(id);
+        // Só se cria; depois é só leitura (o percurso é a prova da actividade).
+        allow create: if idDoDono(id) && n.matches('^[0-9]{3}$') && segmentoValido(request.resource.data);
+        allow update, delete: if false;
+      }
+    }
+
+    // ------------------------------------------------ configuração (Fase 4 + 5)
+    // Regras de pontuação: a app lê-as (estimativa e ecrãs). Escrita: só a Function
+    // `adminGuardarRegras` (valida os valores com rigor, sobe a `versao` e audita).
+    // (Só estes documentos existem em `configuracao`; o resto da colecção fica negado por omissão.)
+    match /configuracao/regrasPontuacao {
+      allow read: if autenticado();
+      allow write: if false;
+    }
+
+    // Fase 13: `configuracao/eventosPagos` (comissão da plataforma) - só a equipa lê; escreve a Function auditada.
+    match /configuracao/eventosPagos {
+      allow read: if eAdmin();
+      allow write: if false;
+    }
+
+    // Fase 14: `configuracao/convites` (pontos e limites da recompensa de indicação) - só a equipa lê; escreve a Function auditada.
+    // A app recebe os valores pela chamada `obterConvite` (nunca lê isto directamente).
+    match /configuracao/convites {
+      allow read: if eAdmin();
+      allow write: if false;
+    }
+
+    // ------------------------------------------------ pesquisa global e convites (Fase 14)
+    // O índice de pesquisa e o travão por pessoa são SÓ do servidor: a app pesquisa pela chamada `pesquisar`, que aplica bloqueios e
+    // privacidade de quem pergunta. Ler o índice directamente saltaria essas regras (inclui perfis só para amigos), por isso nem a
+    // equipa o lê daqui (o back-office usa `adminInspeccionarPesquisa`).
+    match /indicePesquisa/{id} {
+      allow read, write: if false;
+    }
+    match /limitesPesquisa/{uid} {
+      allow read, write: if false;
+    }
+
+    // Convites: `convites/{codigo}` é o código de cada pessoa (lê o dono) e `indicacoes/{convidado}` liga quem convidou a quem entrou
+    // (lêem os dois e a equipa). Escrever: só as Functions (a recompensa nunca sai do cliente).
+    match /convites/{codigo} {
+      allow get: if autenticado() && (resource.data.donoId == request.auth.uid || eAdmin());
+      allow list: if autenticado() && eAdmin();
+      allow write: if false;
+    }
+    match /indicacoes/{id} {
+      allow get: if autenticado() && (resource.data.convidanteId == request.auth.uid || resource.data.convidadoId == request.auth.uid || eAdmin());
+      allow list: if autenticado() && (resource.data.convidanteId == request.auth.uid || resource.data.convidadoId == request.auth.uid || eAdmin());
+      allow write: if false;
+    }
+
+    // ------------------------------------------------ catálogo gerido no back-office (Fase 5)
+    // A app só vê o que está ACTIVO (a consulta tem de filtrar `estado == 'ACTIVO'`); a equipa vê tudo.
+    // Rascunhos e inactivos nunca chegam ao telemóvel. Escrita: só Functions.
+    match /desafios/{id} {
+      allow read: if autenticado() && (resource.data.estado == 'ACTIVO' || eAdmin());
+      allow write: if false;
+
+      // Participação (Fase 6): o progresso é calculado pelo servidor; o dono lê o seu (a equipa de
+      // administração lê todos, para acompanhar o desafio). Ninguém escreve do cliente - participar
+      // faz-se pela Function `participarDesafio`. As `contribuicoes` ficam fechadas (só o servidor).
+      match /participantes/{participanteId} {
+        allow read: if dono(participanteId) || eAdmin();
+        allow write: if false;
+      }
+    }
+
+    // A app lista as suas participações com UMA consulta a todos os `participantes`
+    // (collectionGroup + where('uid', '==', meu uid)): só devolve documentos do próprio.
+    match /{caminho=**}/participantes/{participanteId} {
+      allow read: if autenticado() && resource.data.uid == request.auth.uid;
+    }
+
+    // Conquistas (Fase 6): definições geridas no back-office (só Functions escrevem). A app só vê
+    // as ACTIVAS; o que cada utilizador obteve está em utilizadores/{uid}/conquistas.
+    match /conquistas/{id} {
+      allow read: if autenticado() && (resource.data.estado == 'ACTIVO' || eAdmin());
+      allow write: if false;
+    }
+
+    match /parceiros/{id} {
+      allow read: if autenticado() && (resource.data.estado == 'ACTIVO' || eGestorParceiros());
+      allow write: if false;
+    }
+
+    match /recompensas/{id} {
+      allow read: if autenticado() && (resource.data.estado == 'ACTIVO' || eGestorParceiros());
+      allow write: if false;
+    }
+
+    // Fase 10 - Fezada. Resgates: o dono lê os seus; a equipa dos parceiros lê todos (back-office). Escrever: SÓ as Functions
+    // (resgatarRecompensa, cancelarResgate, adminValidarResgate, expiração). O índice de códigos, os contadores do dia, os limites
+    // do balcão e os operadores (que dão acesso ao balcão) não se lêem nem escrevem a partir do cliente.
+    match /resgates/{id} {
+      allow get: if autenticado() && (resource.data.utilizadorId == request.auth.uid || eGestorParceiros());
+      allow list: if autenticado() && (resource.data.utilizadorId == request.auth.uid || eGestorParceiros());
+      allow write: if false;
+    }
+    match /parceiros/{id}/operadores/{uid} {
+      allow read: if eGestorParceiros();
+      allow write: if false;
+    }
+
+    match /planosSubscricao/{id} {
+      allow read: if autenticado() && (resource.data.estado == 'ACTIVO' || eAdmin());
+      allow write: if false;
+    }
+
+    // Fase 12 - subscrição. O DONO lê a sua (utilizadores/{uid}/subscricao/actual, regra mais acima). O back-office (admin) lista as de
+    // todos com uma consulta de GRUPO sobre `subscricao` (por isso a regra com `{path=**}`). Escrever: só o servidor (motor de
+    // pagamentos, job de expiração e cancelamento pela equipa) — nenhum cliente, nem o admin pelo painel.
+    match /{path=**}/subscricao/{id} {
+      allow read: if eAdmin();
+    }
+
+    // Fase 12 - faixa de publicidade própria: campanhas geridas no back-office (só admin). A app só vê as ACTIVAS (a janela de datas
+    // filtra-se na app). Escrita: só pela Function auditada.
+    match /anuncios/{id} {
+      allow read: if autenticado() && (resource.data.estado == 'ACTIVO' || eAdmin());
+      allow write: if false;
+    }
+
+    // Fase 11 - Pagamentos Multicaixa. O dono lê os seus (o ecrã «Estado do pagamento» ouve o documento em tempo real) e a equipa
+    // (admin) lê todos. Escrever: SÓ as Functions (criarPagamento, webhook, expiração, comprovativos, reembolsos): o preço, o estado e
+    // o que o pagamento dá (subscrição) nunca saem do telemóvel. `pagamentosEventos` (idempotência do webhook) e os contadores do
+    // dia ficam fechados: nem leitura. Dados bancários da conta Deeko vêm no próprio documento (escritos pelo servidor); a app nunca
+    // guarda dados bancários do cliente (só o telemóvel Express, que o servidor apaga quando a conta é eliminada).
+    match /pagamentos/{id} {
+      allow get: if autenticado() && (resource.data.utilizadorId == request.auth.uid || eAdmin());
+      allow list: if autenticado() && (resource.data.utilizadorId == request.auth.uid || eAdmin());
+      allow write: if false;
+    }
+
+    // ------------------------------------------------------------- social (Fase 7)
+    // Relações: só leitura para quem faz parte; escrita SÓ pelas Functions (transacções com contadores).
+    // O `get` decide pelo ID do documento (e não por `resource.data`): perguntar "somos amigos?" lê um documento
+    // que pode NÃO existir, e uma regra sobre `resource.data` negaria esse caso. Os ids são `{a}_{b}` com uids
+    // do Firebase (alfanuméricos, sem '_'). As listas usam os campos e por isso têm de filtrar por eles.
+    match /amizades/{id} {
+      allow get: if autenticado() && id.matches(request.auth.uid + '_.+');
+      allow list: if autenticado() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /pedidosAmizade/{id} {
+      allow get: if autenticado() && (id.matches(request.auth.uid + '_.+') || id.matches('.+_' + request.auth.uid));
+      allow list: if autenticado() && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /seguidores/{id} {
+      allow get: if autenticado() && (id.matches(request.auth.uid + '_.+') || id.matches('.+_' + request.auth.uid));
+      allow list: if autenticado() && (resource.data.seguidorId == request.auth.uid || resource.data.seguidoId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Só o bloqueador vê a sua lista. O bloqueado nunca sabe (nem consegue ler) que foi bloqueado.
+    match /bloqueios/{id} {
+      allow get: if autenticado() && id.matches(request.auth.uid + '_.+');
+      allow list: if autenticado() && resource.data.bloqueadorId == request.auth.uid;
+      allow write: if false;
+    }
+
+    // O feed é uma lista de REFERÊNCIAS escrita pelo servidor; o dono lê e pode limpar o que já não existe.
+    match /feeds/{uid}/itens/{publicacaoId} {
+      allow read, delete: if dono(uid);
+      allow create, update: if false;
+    }
+
+    match /publicacoes/{id} {
+      allow get: if podeVerPublicacao(resource.data);
+      allow list: if podeVerPublicacao(resource.data) && request.query.limit <= 50;
+      // Criar só pelas Functions (validam a actividade, a média e a visibilidade). O autor pode apagar.
+      allow create, update: if false;
+      allow delete: if autenticado() && resource.data.autorId == request.auth.uid;
+
+      // Kule: o próprio dá e tira; o contador é recalculado pelo servidor. Leitura: quem vê a publicação.
+      match /reaccoes/{reaccaoUid} {
+        allow read: if publicacaoActiva(get(doc('publicacoes', id)).data);
+        allow create: if dono(reaccaoUid)
+          && publicacaoActiva(get(doc('publicacoes', id)).data)
+          && request.resource.data.keys().hasOnly(['uid', 'nome', 'avatarUrl', 'criadoEm'])
+          && request.resource.data.uid == reaccaoUid
+          && request.resource.data.criadoEm == request.time
+          && request.resource.data.nome == get(doc('perfisPublicos', reaccaoUid)).data.nome
+          && request.resource.data.get('avatarUrl', null) == get(doc('perfisPublicos', reaccaoUid)).data.get('avatarUrl', null);
+        allow update: if false;
+        allow delete: if dono(reaccaoUid);
+      }
+
+      // Dicas (comentários). O texto é do autor; nome e foto têm de coincidir com o perfil público.
+      match /comentarios/{comentarioId} {
+        allow read: if eModerador()
+          || (publicacaoActiva(get(doc('publicacoes', id)).data)
+              && (resource.data.estado == 'ACTIVO' || resource.data.autorId == request.auth.uid));
+        allow create: if autenticado()
+          && publicacaoActiva(get(doc('publicacoes', id)).data)
+          && request.resource.data.keys().hasOnly(['autorId', 'autor', 'texto', 'estado', 'criadoEm'])
+          && request.resource.data.autorId == request.auth.uid
+          && request.resource.data.estado == 'ACTIVO'
+          && request.resource.data.criadoEm == request.time
+          && request.resource.data.texto is string
+          && request.resource.data.texto.size() >= 1 && request.resource.data.texto.size() <= 300
+          && request.resource.data.autor is map
+          && request.resource.data.autor.keys().hasOnly(['nome', 'avatarUrl'])
+          && request.resource.data.autor.nome == get(doc('perfisPublicos', request.auth.uid)).data.nome
+          && request.resource.data.autor.get('avatarUrl', null) == get(doc('perfisPublicos', request.auth.uid)).data.get('avatarUrl', null);
+        allow update: if false;
+        // Apaga o autor da dica ou o autor da publicação.
+        allow delete: if autenticado()
+          && (resource.data.autorId == request.auth.uid
+              || get(doc('publicacoes', id)).data.autorId == request.auth.uid);
+      }
+    }
+
+    // Fila de moderação: só a equipa lê; as decisões passam pela Function `adminModerarDenuncia`.
+    match /denuncias/{id} {
+      allow read: if eModerador();
+      allow write: if false;
+    }
+
+    // Ranking (D9): escrito por uma Function agendada. Top N público; a posição de cada um só ele a lê.
+    match /rankings/{periodo} {
+      allow read: if autenticado();
+      allow write: if false;
+
+      match /posicoes/{uid} {
+        allow read: if dono(uid);
+        allow write: if false;
+      }
+    }
+
+    // ------------------------------------------------ Matanga e eventos (Fase 9)
+    // Só as Functions escrevem aqui (entrar, sair, convidar, inscrever, presença... são transacções no servidor).
+    //  - A Matanga (nome, tipo, local, contadores) é visível a todos enquanto ACTIVA, aberta ou privada; a LISTA de Kamones,
+    //    o código de convite e os eventos só-para-Kamones são só de quem é Kamone: sair da Matanga corta esse acesso.
+    //  - Um evento é público ou só para Kamones (`visibilidade`). Quem está inscrito vê quem mais vai; o código de
+    //    presença só o organizador lê. Fase 13: eventos pagos - o organizador e a equipa leem `segredos/financeiro` (o que se arrecadou).
+    function kamoneDe(matangaId) {
+      return autenticado() && exists(/databases/$(database)/documents/matangas/$(matangaId)/kamones/$(request.auth.uid));
+    }
+
+    function gestorDaMatanga(matangaId) {
+      return kamoneDe(matangaId)
+          && get(/databases/$(database)/documents/matangas/$(matangaId)/kamones/$(request.auth.uid)).data.papel in ['DONO', 'ADMIN'];
+    }
+
+    function organizadorDe(eventoId) {
+      return autenticado() && get(doc('eventos', eventoId)).data.organizadorId == request.auth.uid;
+    }
+
+    match /matangas/{matangaId} {
+      allow get: if autenticado() && (resource.data.estado == 'ACTIVA' || eModerador() || kamoneDe(matangaId));
+      // As listas só mostram as ACTIVAS (a consulta tem de filtrar por estado) e em páginas pequenas.
+      // A app lista em páginas pequenas (<= 50, só as ACTIVAS); a moderação (back-office) lê sem este tecto.
+      allow list: if autenticado() && (eModerador() || (request.query.limit <= 50 && resource.data.estado == 'ACTIVA'));
+      allow write: if false;
+
+      match /kamones/{uid} {
+        allow read: if kamoneDe(matangaId) || eModerador();
+        allow write: if false;
+      }
+
+      // Pedidos de entrada e convites: o próprio, os administradores da Matanga e a moderação.
+      match /pedidos/{uid} {
+        allow read: if dono(uid) || gestorDaMatanga(matangaId) || eModerador();
+        allow write: if false;
+      }
+
+      match /segredos/{ficheiro} {
+        allow read: if kamoneDe(matangaId);
+        allow write: if false;
+      }
+    }
+
+    // "As minhas Matangas" e "os meus convites": collectionGroup filtrado pelo uid (devolve só documentos do próprio).
+    match /{caminho=**}/kamones/{uid} {
+      allow read: if autenticado() && resource.data.uid == request.auth.uid;
+    }
+
+    match /{caminho=**}/pedidos/{uid} {
+      allow read: if autenticado() && resource.data.uid == request.auth.uid;
+    }
+
+    match /eventos/{eventoId} {
+      allow get: if autenticado() && (resource.data.visibilidade == 'PUBLICO' || resource.data.organizadorId == request.auth.uid
+        || eModerador() || kamoneDe(resource.data.matangaId));
+      // A app lista em páginas pequenas (<= 50); a moderação/equipa (back-office: Eventos e Eventos pagos) lê sem este tecto.
+      allow list: if autenticado() && (eModerador() || (request.query.limit <= 50 && (resource.data.visibilidade == 'PUBLICO'
+        || resource.data.organizadorId == request.auth.uid || kamoneDe(resource.data.matangaId))));
+      allow write: if false;
+
+      match /inscritos/{uid} {
+        allow read: if dono(uid) || organizadorDe(eventoId) || eModerador()
+          || exists(/databases/$(database)/documents/eventos/$(eventoId)/inscritos/$(request.auth.uid));
+        allow write: if false;
+      }
+
+      // `presenca`: só o organizador. `financeiro` (eventos pagos, Fase 13): o organizador e a equipa (admin).
+      match /segredos/{ficheiro} {
+        allow read: if organizadorDe(eventoId) || (ficheiro == 'financeiro' && eAdmin());
+        allow write: if false;
+      }
+    }
+
+    // Fase 13 - organizadores aprovados para eventos pagos (com os dados do repasse: IBAN) e repasses. Só a equipa lê os primeiros;
+    // o organizador lê o repasse DO SEU evento (estado + montantes). Escrever: só as Functions (auditadas).
+    match /organizadores/{uid} {
+      allow read: if eAdmin();
+      allow write: if false;
+    }
+
+    match /repasses/{id} {
+      allow get: if autenticado() && (eAdmin() || resource.data.organizadorId == request.auth.uid);
+      allow list: if autenticado() && (eAdmin() || resource.data.organizadorId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // "Os meus eventos": collectionGroup filtrado pelo uid.
+    match /{caminho=**}/inscritos/{uid} {
+      allow read: if autenticado() && resource.data.uid == request.auth.uid;
+    }
+
+    // ------------------------------------------------ comunicados (Fase 8)
+    // Registo dos comunicados enviados pelo back-office (quem, quando, a quantos chegou). Só os administradores
+    // o leem; escreve-o a Function `adminEnviarComunicado` (que também audita) - nunca um cliente.
+    match /comunicados/{id} {
+      allow read: if eAdmin();
+      allow write: if false;
+    }
+
+    // ------------------------------------------------ auditoria (Fase 5)
+    // Quem mudou o quê e quando. Só administradores lêem; ninguém a escreve do cliente (as
+    // Functions escrevem-na com o Admin SDK) - é, por isso, imutável para qualquer cliente.
+    match /auditoria/{id} {
+      allow read: if eAdmin();
+      allow write: if false;
+    }
+
+    // Tudo o resto: negado.
+    match /{outro=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@deeko/marca",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Identidade Deeko (cores e constantes de negócio): fonte única + gerador para app, back-office e Functions.",
+  "scripts": {
+    "gerar": "node gerar.js",
+    "verificar": "node gerar.js --verificar"
+  }
+}

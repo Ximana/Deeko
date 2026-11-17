@@ -1,0 +1,13 @@
+# Quem revê o quê. Substitui @SEU-UTILIZADOR por utilizadores/equipas reais (ex.: @deeko/mobile).
+# Activa "Require review from Code Owners" na protecção do ramo main.
+*                                   @SEU-UTILIZADOR
+/apps/mobile/                       @SEU-UTILIZADOR
+/apps/backoffice/                   @SEU-UTILIZADOR
+/apps/landing/                      @SEU-UTILIZADOR
+/firebase/functions/                @SEU-UTILIZADOR
+/firebase/*.rules                   @SEU-UTILIZADOR
+/firebase/firestore.indexes.json    @SEU-UTILIZADOR
+# O contrato (API entre servidor e clientes) e a marca exigem revisão explícita:
+/packages/contratos/                @SEU-UTILIZADOR
+/packages/marca/                    @SEU-UTILIZADOR
+/.github/                           @SEU-UTILIZADOR

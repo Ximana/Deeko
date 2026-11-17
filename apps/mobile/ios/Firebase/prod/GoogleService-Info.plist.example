@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Substitui ESTE ficheiro pelo GoogleService-Info.plist do ambiente "prod":
+  Consola Firebase > Definições do projecto > As tuas apps > iOS > Transferir.
+  Guarda-o como ios/Firebase/prod/GoogleService-Info.plist (sem o sufixo .example).
+  O Bundle ID registado no Firebase tem de ser: com.deeko
+-->
+<plist version="1.0"><dict/></plist>

@@ -1,0 +1,24 @@
+{
+  "name": "deeko-landing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Site público da Deeko (landing page + páginas institucionais e legais): Next.js exportado como site estático, servido pelo Firebase Hosting no domínio da app.",
+  "scripts": {
+    "dev": "node scripts/com-ambiente.mjs dev next dev -p 3200",
+    "build:dev": "node scripts/com-ambiente.mjs dev next build",
+    "build:staging": "node scripts/com-ambiente.mjs staging next build",
+    "build:prod": "node scripts/com-ambiente.mjs prod next build",
+    "prebuild:dev": "node scripts/sincronizar-partilha.mjs",
+    "prebuild:staging": "node scripts/sincronizar-partilha.mjs",
+    "prebuild:prod": "node scripts/sincronizar-partilha.mjs",
+    "predev": "node scripts/sincronizar-partilha.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.0",
+    "next": "15.5.28",
+    "react": "19.1.10",
+    "react-dom": "19.1.10"
+  }
+}

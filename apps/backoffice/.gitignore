@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+.env.dev
+.env.staging
+.env.prod
+.env.emuladores
+.firebase/
+*.log

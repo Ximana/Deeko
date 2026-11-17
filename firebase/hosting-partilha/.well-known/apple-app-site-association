@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["COLOCA_AQUI_O_TEAM_ID.com.deeko"],
+        "components": [
+          { "/": "/convite/*", "comment": "Convites com código" },
+          { "/": "/p/*", "comment": "Publicações e actividades partilhadas" }
+        ]
+      }
+    ]
+  }
+}

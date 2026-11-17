@@ -1,0 +1,33 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "src/assets/fonts/LEIA-ME.md",
+      "sha1": "53225f56c206b7a4344912306e6e117a2e21aea2"
+    },
+    {
+      "path": "src/assets/fonts/Manrope-Bold.otf",
+      "sha1": "224396f899f4bc618d1d020185c4a0e7d4b2be9b"
+    },
+    {
+      "path": "src/assets/fonts/Manrope-ExtraBold.otf",
+      "sha1": "9d00cd026ea4e79b87e66e43a8add2a8fed3f398"
+    },
+    {
+      "path": "src/assets/fonts/Manrope-Medium.otf",
+      "sha1": "aa191afa1eef600c7ebf4f3ced158fd691340b60"
+    },
+    {
+      "path": "src/assets/fonts/Manrope-Regular.otf",
+      "sha1": "a832472a5bb8e500c35b980d46cb26b926d690b6"
+    },
+    {
+      "path": "src/assets/fonts/Manrope-Semibold.otf",
+      "sha1": "612f6dd2c36976d23d0498daceb50a0db15882e1"
+    },
+    {
+      "path": "src/assets/fonts/OFL.txt",
+      "sha1": "5b50f74932f120512afa0c1e61772c7b119f3a4b"
+    }
+  ]
+}
