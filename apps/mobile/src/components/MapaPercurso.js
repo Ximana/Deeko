@@ -149,7 +149,7 @@ const MapaPercurso = forwardRef(function MapaPercurso({
               id="linha-rota-referencia"
               style={{
                 lineColor: cores.textMuted,
-                lineWidth: 4,
+                lineWidth: 3,
                 lineDasharray: [2, 2],
                 lineCap: 'round',
                 lineJoin: 'round',
@@ -162,7 +162,7 @@ const MapaPercurso = forwardRef(function MapaPercurso({
           <ShapeSource id="fonte-percurso" shape={paraLinhaGeoJSON(coordenadas)}>
             <LineLayer
               id="linha-percurso"
-              style={{ lineColor: cores.primaryText, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }}
+              style={{ lineColor: cores.primaryText, lineWidth: 3.5, lineCap: 'round', lineJoin: 'round' }}
             />
           </ShapeSource>
         ) : null}

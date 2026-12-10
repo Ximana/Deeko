@@ -7,8 +7,8 @@ import { espacamento, raio, tipografia } from '../../theme';
 import { useTema } from '../../context/ContextoTema';
 import { useNotificacoes, rotuloNaoLidas } from '../../context/ContextoNotificacoes';
 import useAtualizacao from '../../utils/useAtualizacao';
-import { tempoRelativo } from '../../utils/tempoRelativo';
 import { apresentacaoDe } from '../../utils/notificacoesApresentacao';
+import { tempoRelativo } from '../../utils/tempoRelativo';
 
 function LinhaNotificacao({ item, aoAbrir, aoApagar, styles, cores }) {
   const { icone, tom } = apresentacaoDe(item.tipo);

@@ -94,7 +94,7 @@ const criarEstilos = (cores) => StyleSheet.create({
     minHeight: 68,
   },
   iconeWrap: {
-    width: 60, height: 60, borderRadius: raio.full, borderWidth: 2, borderColor: cores.primaryLight,
+    width: 60, height: 60, borderRadius: raio.full, borderWidth: 2, borderColor: cores.primaryText, backgroundColor: cores.primaryText + '1F',
     alignItems: 'center', justifyContent: 'center', marginRight: espacamento.md,
   },
   textos: { flex: 1 },
