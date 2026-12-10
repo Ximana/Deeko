@@ -46,7 +46,7 @@ export default function EcraListaEventosReal({ navigation }) {
     <View style={{ flex: 1, backgroundColor: cores.background }}>
       <Cabecalho
         title="Eventos"
-        subtitle="Corridas, caminhadas e passeios"
+        subtitle="Kibidi, matutinar e pedalar"
         onBack={() => navigation.goBack()}
         right={<BotaoIcone name="plus" onPress={() => navigation.navigate(ROTAS.CRIAR_EVENTO)} accessibilityLabel="Criar evento" />}
       />

@@ -48,7 +48,7 @@ const ID_ACCAO_ABRIR = 'abrir-actividade';
 // nome da app. Vem do tema, a única fonte das cores da marca (theme/cores.js).
 const COR_NOTIFICACAO = cores.primary;
 
-const LABEL_TIPO = { CORRIDA: 'Kibidi', CICLISMO: 'Pedalada', CAMINHADA: 'Matutinar' };
+const LABEL_TIPO = { CORRIDA: 'Kibidi', CICLISMO: 'Pedalar', CAMINHADA: 'Matutinar' };
 
 let canalCriado = false;
 let servicoRegistado = false;

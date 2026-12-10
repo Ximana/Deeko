@@ -93,7 +93,7 @@ export default function PaginaRegras() {
         {!Object.keys(validarRegras(actuais)).length ? (
           <section className="cartao">
             <h2>Exemplo (com estas regras)</h2>
-            <p className="mudo">Uma corrida de 5 km em 30 min vale ≈ <strong>{estimar(actuais, 'CORRIDA', 5, 30)}</strong> pontos; uma volta de bicicleta de 20 km em 60 min ≈ <strong>{estimar(actuais, 'CICLISMO', 20, 60)}</strong>. Estimativa sem limites nem bónus.</p>
+            <p className="mudo">Uma corrida de 5 km em 30 min vale ≈ <strong>{estimar(actuais, 'CORRIDA', 5, 30)}</strong> pontos; 20 km a pedalar em 60 min ≈ <strong>{estimar(actuais, 'CICLISMO', 20, 60)}</strong>. Estimativa sem limites nem bónus.</p>
           </section>
         ) : null}
 

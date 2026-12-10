@@ -45,7 +45,7 @@ export const PASSOS = [
 export const FUNCIONALIDADES = [
   {
     id: 'actividades', titulo: 'Actividades com GPS', imagem: '/img/ilustracao-corrida.png',
-    resumo: 'Corrida, caminhada e ciclismo com percurso no mapa, mesmo com o ecrã apagado.',
+    resumo: 'Kibidi, matutinar e pedalar com percurso no mapa, mesmo com o ecrã apagado.',
     pontos: [
       'Gravação em segundo plano, com uma notificação que te leva de volta à actividade.',
       'Pausa automática, resumo com ritmo e parciais, e exportação de imagem para partilhares.',
@@ -81,7 +81,7 @@ export const FUNCIONALIDADES = [
   },
   {
     id: 'matanga', titulo: 'Matanga e eventos', imagem: '/img/ilustracao-vazio-social.png',
-    resumo: 'Cria o teu clube, convida os kamones e organiza corridas e passeios.',
+    resumo: 'Cria o teu clube, convida os kamones e organiza actividades em grupo.',
     pontos: [
       'Clubes (Matanga) com pedidos de entrada e convites.',
       `Eventos com vagas limitadas, check-in no local e ${REGRAS.pontosPorParticipacaoEvento} pontos de participação.`,
@@ -111,7 +111,7 @@ export const FAQ = [
   {
     grupo: 'Pontos e níveis',
     itens: [
-      { p: 'Como ganho pontos?', r: `Por distância (${REGRAS.pontosPorKm.CORRIDA} pontos por km na corrida e na caminhada, ${REGRAS.pontosPorKm.CICLISMO} no ciclismo), por tempo (${REGRAS.pontosPorMinuto} por minuto), por cada actividade concluída (${REGRAS.pontosPorActividadeConcluida}), por bónus de consistência, desafios (${REGRAS.pontosPorDesafio}), eventos (${REGRAS.pontosPorParticipacaoEvento}) e convites. São os valores actuais e a equipa pode ajustá-los.` },
+      { p: 'Como ganho pontos?', r: `Por distância (${REGRAS.pontosPorKm.CORRIDA} pontos por km na corrida e no matutinar, ${REGRAS.pontosPorKm.CICLISMO} no pedalar), por tempo (${REGRAS.pontosPorMinuto} por minuto), por cada actividade concluída (${REGRAS.pontosPorActividadeConcluida}), por bónus de consistência, desafios (${REGRAS.pontosPorDesafio}), eventos (${REGRAS.pontosPorParticipacaoEvento}) e convites. São os valores actuais e a equipa pode ajustá-los.` },
       { p: 'Há limites de pontos?', r: `Sim, para manter o jogo justo: no máximo ${REGRAS.limites.minutosMaxPorActividade} minutos e ${REGRAS.limites.pontosMaxPorActividade} pontos por actividade, e ${REGRAS.limites.pontosMaxPorDia} pontos por dia.` },
       { p: 'Posso enganar a app?', r: 'É difícil e não compensa. O servidor volta a calcular a distância a partir do percurso e procura velocidades impossíveis, saltos de posição e GPS falso. Uma actividade sinalizada não paga distância nem bónus e pode ser revista pela equipa.' },
       { p: 'Se gastar pontos, desço de nível?', r: 'Não. O nível depende só dos quilómetros que percorreste. Os pontos gastam-se na Fezada; os quilómetros ficam.' },

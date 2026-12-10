@@ -27,7 +27,7 @@ export const CATEGORIAS_PESQUISA = [
   { id: 'ACTIVIDADES', rotulo: 'Actividades', grupos: ['actividades'], servidor: null },
 ];
 
-export const ROTULO_TIPO_ACTIVIDADE = { CORRIDA: 'Corrida', CICLISMO: 'Ciclismo', CAMINHADA: 'Caminhada' };
+export const ROTULO_TIPO_ACTIVIDADE = { CORRIDA: 'Corrida', CICLISMO: 'Pedalar', CAMINHADA: 'Matutinar' };
 
 /** Tipo do índice do servidor -> grupo do ecrã. */
 export const GRUPO_DO_TIPO = {

@@ -127,7 +127,7 @@ const cortar = (texto, max) => {
 };
 
 // Mesmas palavras que a app (src/utils/actividadeTextos.js).
-const NOME_NA_FRASE = { CORRIDA: 'kibidi', CICLISMO: 'pedalada', CAMINHADA: 'matutino' };
+const NOME_NA_FRASE = { CORRIDA: 'kibidi', CICLISMO: 'pedalada', CAMINHADA: 'matutinar' };
 const nomeNaFrase = tipo => NOME_NA_FRASE[tipo] ?? 'actividade';
 
 const formatarKm = km => (Number.isFinite(km) ? `${(Math.round(km * 100) / 100).toLocaleString('pt-PT', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} km` : null);

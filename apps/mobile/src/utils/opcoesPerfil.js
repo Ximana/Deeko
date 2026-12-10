@@ -18,8 +18,8 @@ export const MAX_ACTIVIDADES_PRINCIPAIS = 3;
 // Hiking/Swimming/CrossFit não têm ainda um tipo de actividade rastreável equivalente na app.
 export const ACTIVIDADES_PRINCIPAIS = [
   { valor: 'CORRIDA', label: 'Kibidi', icon: 'trending-up' },
-  { valor: 'CAMINHADA', label: 'Caminhada', icon: 'map-pin' },
-  { valor: 'CICLISMO', label: 'Ciclismo', icon: 'wind' },
+  { valor: 'CAMINHADA', label: 'Matutinar', icon: 'map-pin' },
+  { valor: 'CICLISMO', label: 'Pedalar', icon: 'wind' },
   { valor: 'HIKING', label: 'Hiking', icon: 'hiking', iconSet: 'materialCommunity' },
   { valor: 'NATACAO', label: 'Swimming', icon: 'swim', iconSet: 'materialCommunity' },
   { valor: 'CROSSFIT', label: 'CrossFit', icon: 'dumbbell', iconSet: 'materialCommunity' },

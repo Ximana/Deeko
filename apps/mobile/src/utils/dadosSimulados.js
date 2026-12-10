@@ -46,7 +46,7 @@ export const actividades = [
   {
     id: 'a2',
     tipo: 'CICLISMO',
-    titulo: 'Pedalada no parque',
+    titulo: 'Pedalar no parque',
     distanciaKm: 14.8,
     duracaoMin: 51,
     pontosGanhos: 148,
@@ -206,7 +206,7 @@ export const clubes = [
     id: 'cl3',
     nome: 'Matutinar em Grupo',
     tipo: 'CAMINHADA',
-    descricao: 'Caminhadas matinais leves, ideais para quem está a começar a mexer-se mais.',
+    descricao: 'Matutinar leve, ideal para quem está a começar a mexer-se mais.',
     membros: 54,
     aMembro: false,
   },
@@ -254,7 +254,7 @@ export const eventos = [
   },
   {
     id: 'ev2',
-    titulo: 'Pedalada Solidária',
+    titulo: 'Pedalar Solidário',
     tipo: 'CICLISMO',
     data: '2026-10-04T06:30:00Z',
     local: 'Ilha de Luanda',
@@ -280,7 +280,7 @@ export const eventos = [
     tipo: 'CAMINHADA',
     data: '2026-09-27T07:00:00Z',
     local: 'Parque da Cidadela',
-    descricao: 'Caminhada em grupo de 5km, ritmo tranquilo, seguida de alongamentos.',
+    descricao: 'Matutinar em grupo de 5km, ritmo tranquilo, seguida de alongamentos.',
     organizador: 'Matutinar em Grupo',
     patrocinado: false,
     capacidade: 80,
@@ -300,7 +300,7 @@ export const eventos = [
 export const CATEGORIAS_PARCEIRO = {
   DESPORTO: { rotulo: 'Material desportivo', icone: 'run-fast' },
   CALCADO: { rotulo: 'Calçado e corrida', icone: 'shoe-sneaker' },
-  CICLISMO: { rotulo: 'Ciclismo', icone: 'bike' },
+  CICLISMO: { rotulo: 'Pedalar', icone: 'bike' },
   GINASIO: { rotulo: 'Ginásio e fitness', icone: 'dumbbell' },
   ALIMENTACAO: { rotulo: 'Nutrição e hidratação', icone: 'food-apple-outline' },
   SAUDE: { rotulo: 'Saúde e recuperação', icone: 'heart-pulse' },
@@ -385,7 +385,7 @@ export const notificacoes = [
   { id: 'n1', tipo: 'CONQUISTA', titulo: 'Nova conquista!', mensagem: 'Desbloqueaste "7 dias seguidos"', lida: false, data: '2026-09-05T08:00:00Z' },
   { id: 'n2', tipo: 'AMIZADE', titulo: 'Pedido de amizade', mensagem: 'Inês Costa quer ser tua amiga', lida: false, data: '2026-09-04T20:00:00Z' },
   { id: 'n3', tipo: 'DESAFIO', titulo: 'Desafio a terminar', mensagem: 'Faltam 5 dias para "Equipa Verde vs Equipa Azul"', lida: true, data: '2026-09-03T09:00:00Z' },
-  { id: 'n4', tipo: 'ACTIVIDADE_AMIGO', titulo: 'Bruno Silva treinou', mensagem: 'Fez 22.3km de ciclismo', lida: true, data: '2026-09-02T18:30:00Z' },
+  { id: 'n4', tipo: 'ACTIVIDADE_AMIGO', titulo: 'Bruno Silva treinou', mensagem: 'Fez 22.3km a pedalar', lida: true, data: '2026-09-02T18:30:00Z' },
 ];
 
 // Percurso de amostra (Luanda, zona da Marginal) - usado só nas

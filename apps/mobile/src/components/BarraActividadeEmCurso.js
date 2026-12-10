@@ -9,7 +9,7 @@ import { useActividadeEmCurso } from '../context/ContextoActividadeEmCurso';
 import { ROTAS } from '../navigation/rotas';
 
 const ICONE_TIPO = { CORRIDA: 'trending-up', CICLISMO: 'wind', CAMINHADA: 'map-pin' };
-const LABEL_TIPO = { CORRIDA: 'Kibidi', CICLISMO: 'Pedalada', CAMINHADA: 'Matutinar' };
+const LABEL_TIPO = { CORRIDA: 'Kibidi', CICLISMO: 'Pedalar', CAMINHADA: 'Matutinar' };
 
 function formatarTempo(totalSegundos) {
   const h = Math.floor(totalSegundos / 3600);

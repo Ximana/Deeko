@@ -85,7 +85,7 @@ export const MODO_DEMO_ACTIVO = true;
  * Telemóvel físico por Wi-Fi: põe em `HOST_PERSONALIZADO` o IP da tua máquina na rede local (ex.: '192.168.1.20').
  */
 export const EMULADORES = {
-  HOST_PERSONALIZADO: 'localhost',
+  HOST_PERSONALIZADO: null,
   HOST: Platform.OS === 'android' ? '10.0.2.2' : 'localhost',
   PORTA_AUTH: 9099,
   PORTA_FIRESTORE: 8080,

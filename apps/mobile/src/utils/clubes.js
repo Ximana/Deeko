@@ -7,7 +7,7 @@ const CHAVE_KAMONES = '@deeko/matangasKamones';
 const MAX_MATANGAS_CRIADAS = 50;
 
 /** Nome do tipo de actividade como aparece na app. */
-export const ROTULO_TIPO = { CORRIDA: 'Kibidi', CICLISMO: 'Pedalada', CAMINHADA: 'Matutinar' };
+export const ROTULO_TIPO = { CORRIDA: 'Kibidi', CICLISMO: 'Pedalar', CAMINHADA: 'Matutinar' };
 export const rotuloKamones = n => `${n} ${n === 1 ? 'kamone' : 'kamones'}`;
 
 /**

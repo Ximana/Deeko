@@ -17,8 +17,8 @@ export const REGRAS = {
 
 export const ACTIVIDADES = [
   { chave: 'CORRIDA', nome: 'Corrida', verbo: 'corres' },
-  { chave: 'CAMINHADA', nome: 'Caminhada', verbo: 'caminhas' },
-  { chave: 'CICLISMO', nome: 'Ciclismo', verbo: 'pedalas' },
+  { chave: 'CAMINHADA', nome: 'Matutinar', verbo: 'matutinas' },
+  { chave: 'CICLISMO', nome: 'Pedalar', verbo: 'pedalas' },
 ];
 
 /** Pontos de uma actividade válida (a primeira do dia), com o detalhe por parcela. */

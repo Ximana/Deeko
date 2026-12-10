@@ -18,8 +18,8 @@ export const GRUPOS_REGRAS = [
     titulo: 'Por actividade',
     campos: [
       { caminho: ['pontosPorKm', 'CORRIDA'], rotulo: 'Pontos por km — Corrida', min: 0, max: 1000, passo: 0.5 },
-      { caminho: ['pontosPorKm', 'CICLISMO'], rotulo: 'Pontos por km — Ciclismo', min: 0, max: 1000, passo: 0.5 },
-      { caminho: ['pontosPorKm', 'CAMINHADA'], rotulo: 'Pontos por km — Caminhada', min: 0, max: 1000, passo: 0.5 },
+      { caminho: ['pontosPorKm', 'CICLISMO'], rotulo: 'Pontos por km — Pedalar', min: 0, max: 1000, passo: 0.5 },
+      { caminho: ['pontosPorKm', 'CAMINHADA'], rotulo: 'Pontos por km — Matutinar', min: 0, max: 1000, passo: 0.5 },
       { caminho: ['pontosPorKmOmissao'], rotulo: 'Pontos por km — outros tipos', min: 0, max: 1000, passo: 0.5 },
       { caminho: ['pontosPorMinuto'], rotulo: 'Pontos por minuto activo', min: 0, max: 100, passo: 0.1 },
       { caminho: ['pontosPorActividadeConcluida'], rotulo: 'Bónus por actividade concluída', min: 0, max: 10000, passo: 1 },

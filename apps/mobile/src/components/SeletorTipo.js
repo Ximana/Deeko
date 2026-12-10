@@ -7,12 +7,12 @@ import { useTema } from '../context/ContextoTema';
 
 export const TIPOS_ACTIVIDADE = [
   { chave: 'CORRIDA', label: 'Kibidi', icon: 'trending-up' },
-  { chave: 'CICLISMO', label: 'Pedalada', icon: 'wind' },
+  { chave: 'CICLISMO', label: 'Pedalar', icon: 'wind' },
   { chave: 'CAMINHADA', label: 'Matutinar', icon: 'map-pin' },
 ];
 
 /**
- * Selector do tipo de actividade (Kibidi / Pedalada / Matutinar). É partilhado
+ * Selector do tipo de actividade (Kibidi / Pedalar / Matutinar). É partilhado
  * pelos formulários de Evento e de Matanga para ficarem sempre iguais.
  */
 export default function SeletorTipo({ valor, onChange, style }) {

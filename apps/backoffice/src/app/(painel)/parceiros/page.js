@@ -113,7 +113,7 @@ function Formulario({ inicial, id, aoFechar, aoGuardar }) {
                 <Texto rotulo="Desde" tipo="datetime-local" valor={f.patrocinioInicio} onMudar={mudar('patrocinioInicio')} ajuda="Opcional. Hora de Luanda." />
                 <Texto rotulo="Até" tipo="datetime-local" valor={f.patrocinioFim} onMudar={mudar('patrocinioFim')} ajuda="Opcional (máx. 366 dias). Sem data, vale até desligares." />
               </div>
-              <Marcas rotulo="Tipos de actividade" valor={f.patrocinioTipos} onMudar={mudar('patrocinioTipos')} opcoes={Object.fromEntries(TIPOS_PATROCINIO.map(t => [t, { CORRIDA: 'Corrida', CICLISMO: 'Ciclismo', CAMINHADA: 'Caminhada' }[t]]))} ajuda="Todos marcados = qualquer actividade. Conta o momento em que a actividade terminou." />
+              <Marcas rotulo="Tipos de actividade" valor={f.patrocinioTipos} onMudar={mudar('patrocinioTipos')} opcoes={Object.fromEntries(TIPOS_PATROCINIO.map(t => [t, { CORRIDA: 'Corrida', CICLISMO: 'Pedalar', CAMINHADA: 'Matutinar' }[t]]))} ajuda="Todos marcados = qualquer actividade. Conta o momento em que a actividade terminou." />
             </>
           ) : null}
         </fieldset>

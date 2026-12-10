@@ -9,7 +9,7 @@ export const ESTADO_PARTICIPACAO = { EM_CURSO: 'EM_CURSO', CONCLUIDO: 'CONCLUIDO
 export const DURACAO_MINIMA_CONTAGEM_MIN = 5; // espelha functions/desafios/modelo.js
 const DIA_MS = 86400000;
 
-const NOMES_TIPO = { CORRIDA: 'corridas', CICLISMO: 'pedaladas', CAMINHADA: 'caminhadas' };
+const NOMES_TIPO = { CORRIDA: 'kibidi', CICLISMO: 'pedalar', CAMINHADA: 'matutinar' };
 
 const numero = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
@@ -47,7 +47,7 @@ export const pontosDoDesafio = (d, regras) => Math.round(numero(d?.pontosBonus ?
 /** Linhas que explicam, ao utilizador, o que conta para este desafio. */
 export function regrasDoDesafio(d) {
   const tipos = Array.isArray(d.tiposActividade) && d.tiposActividade.length ? d.tiposActividade : ['CORRIDA', 'CICLISMO', 'CAMINHADA'];
-  const linhas = [`Contam ${tipos.map(t => NOMES_TIPO[t] ?? t.toLowerCase()).join(', ')} validadas, feitas depois de participares e durante o desafio.`];
+  const linhas = [`Contam as actividades validadas de ${tipos.map(t => NOMES_TIPO[t] ?? t.toLowerCase()).join(', ')}, feitas depois de participares e durante o desafio.`];
   if (d.tipo === 'NUMERO_ACTIVIDADES') linhas.push(`Cada actividade tem de durar pelo menos ${DURACAO_MINIMA_CONTAGEM_MIN} minutos.`);
   if (d.ambito === 'EQUIPA') linhas.push('Desafio de equipa: o progresso é somado por todos os participantes. Recebes o bónus se contribuíres.');
   linhas.push('Actividades sinalizadas ou eliminadas não contam.');

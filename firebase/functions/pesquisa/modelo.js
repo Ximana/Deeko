@@ -191,7 +191,7 @@ function entradaPessoa(uid, p) {
   });
 }
 
-const ROTULO_ACTIVIDADE = { CORRIDA: 'corrida', CAMINHADA: 'caminhada', CICLISMO: 'ciclismo' };
+const ROTULO_ACTIVIDADE = { CORRIDA: 'corrida', CAMINHADA: 'matutinar', CICLISMO: 'pedalada' };
 
 /** publicacoes/{id}: só PUBLICA + ACTIVA. */
 function entradaPublicacao(id, p) {

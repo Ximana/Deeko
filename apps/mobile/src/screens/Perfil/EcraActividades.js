@@ -12,7 +12,7 @@ const ICONE_TIPO = { CORRIDA: 'trending-up', CICLISMO: 'wind', CAMINHADA: 'map-p
 const FILTROS = [
   { chave: 'TODAS', label: 'Todas' },
   { chave: 'CORRIDA', label: 'Kibidi' },
-  { chave: 'CICLISMO', label: 'Pedalada' },
+  { chave: 'CICLISMO', label: 'Pedalar' },
   { chave: 'CAMINHADA', label: 'Matutinar' },
 ];
 

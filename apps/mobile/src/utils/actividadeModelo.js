@@ -42,8 +42,8 @@ export const DIFICULDADES_ACTIVIDADE = ['FACIL', 'MODERADA', 'DIFICIL', 'MUITO_D
 
 const TITULO_POR_PERIODO = {
   CORRIDA: { manha: 'Kibidi matinal', tarde: 'Kibidi à tarde', noite: 'Kibidi nocturna' },
-  CICLISMO: { manha: 'Pedalada matinal', tarde: 'Pedalada da tarde', noite: 'Pedalada nocturna' },
-  CAMINHADA: { manha: 'Matutinar matinal', tarde: 'Matutinar à tarde', noite: 'Matutinar nocturno' },
+  CICLISMO: { manha: 'Pedalar de manhã', tarde: 'Pedalar à tarde', noite: 'Pedalar à noite' },
+  CAMINHADA: { manha: 'Matutinar de manhã', tarde: 'Matutinar à tarde', noite: 'Matutinar à noite' },
 };
 
 function periodoDoDia(data) {

@@ -78,7 +78,7 @@ describe('lógica pura', () => {
     expect(D.rotuloPrazo({ fimMs: AGORA + 86400000 * 3 }, AGORA)).toBe('Faltam 3 dias');
     expect(D.pontosDoDesafio({ pontosBonus: 80 }, { pontosPorDesafio: 50 })).toBe(80);
     expect(D.pontosDoDesafio({ pontosBonus: null }, { pontosPorDesafio: 50 })).toBe(50);
-    expect(D.regrasDoDesafio({ tipo: 'NUMERO_ACTIVIDADES', ambito: 'EQUIPA', tiposActividade: ['CORRIDA', 'CICLISMO'] }).join(' ')).toMatch(/corridas, pedaladas.*5 minutos.*equipa/s);
+    expect(D.regrasDoDesafio({ tipo: 'NUMERO_ACTIVIDADES', ambito: 'EQUIPA', tiposActividade: ['CORRIDA', 'CICLISMO'] }).join(' ')).toMatch(/kibidi, pedalar.*5 minutos.*equipa/s);
   });
 
   it('conquistas: obtidas primeiro, progresso das por obter, e a obtida sobrevive a definição desactivada', () => {

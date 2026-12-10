@@ -22,7 +22,7 @@ export default function Inicio() {
         <div className="contentor heroi-grelha">
           <div className="heroi-texto">
             <h1>Cada quilómetro vale pontos. Troca-os por recompensas.</h1>
-            <p className="lead">A Deeko regista as tuas corridas, caminhadas e pedaladas, valida o percurso e paga-te em pontos. Depois é só escolher a recompensa de um parceiro.</p>
+            <p className="lead">A Deeko regista as tuas actividades de kibidi, matutinar e pedalar, valida o percurso e paga-te em pontos. Depois é só escolher a recompensa de um parceiro.</p>
             <BotoesLoja />
             <p className="heroi-nota">Gratuita. Em português, feita em Angola.</p>
           </div>

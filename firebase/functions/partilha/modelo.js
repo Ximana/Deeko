@@ -44,7 +44,7 @@ const cortar = (v, max) => {
 };
 
 const formatarKm = km => `${(Math.round(km * 10) / 10).toString().replace('.', ',')} km`;
-const ROTULO = { CORRIDA: 'corrida', CAMINHADA: 'caminhada', CICLISMO: 'ciclismo' };
+const ROTULO = { CORRIDA: 'corrida', CAMINHADA: 'matutinar', CICLISMO: 'pedalada' };
 
 /** Só aceita imagens https (nunca http, data: nem javascript:). */
 const imagemSegura = url => (typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/.test(url) && url.length <= 2048 ? url : null);

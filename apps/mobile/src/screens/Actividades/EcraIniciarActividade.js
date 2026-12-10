@@ -74,7 +74,7 @@ const TEXTOS = {
 
 const TIPOS = [
   { chave: 'CORRIDA', label: 'Kibidi', icon: 'trending-up' },
-  { chave: 'CICLISMO', label: 'Pedalada', icon: 'wind' },
+  { chave: 'CICLISMO', label: 'Pedalar', icon: 'wind' },
   { chave: 'CAMINHADA', label: 'Matutinar', icon: 'map-pin' },
 ];
 

@@ -15,8 +15,8 @@ export default function ComoFunciona() {
   const r = REGRAS;
   const tabela = [
     ['Corrida', `${r.pontosPorKm.CORRIDA} pontos por km`],
-    ['Caminhada', `${r.pontosPorKm.CAMINHADA} pontos por km`],
-    ['Ciclismo', `${r.pontosPorKm.CICLISMO} pontos por km`],
+    ['Matutinar', `${r.pontosPorKm.CAMINHADA} pontos por km`],
+    ['Pedalar', `${r.pontosPorKm.CICLISMO} pontos por km`],
     ['Tempo em movimento', `${r.pontosPorMinuto} ponto por minuto`],
     ['Actividade concluída', `${r.pontosPorActividadeConcluida} pontos`],
     ['Consistência', `${r.consistencia.pontos} pontos de bónus, a partir de ${r.consistencia.diasSeguidosMinimo} dias seguidos (1.ª actividade do dia)`],

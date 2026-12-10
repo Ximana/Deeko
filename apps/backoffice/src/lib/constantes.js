@@ -6,7 +6,7 @@ export const TIPOS_DESAFIO = {
 };
 export const AMBITOS = { INDIVIDUAL: 'Individual', EQUIPA: 'Equipa' };
 export const CATEGORIAS_PARCEIRO = {
-  DESPORTO: 'Material desportivo', CALCADO: 'Calçado e corrida', CICLISMO: 'Ciclismo',
+  DESPORTO: 'Material desportivo', CALCADO: 'Calçado e corrida', CICLISMO: 'Pedalar',
   GINASIO: 'Ginásio e fitness', ALIMENTACAO: 'Nutrição e hidratação', SAUDE: 'Saúde e recuperação',
 };
 export const CATEGORIAS_RECOMPENSA = { DESCONTOS: 'Descontos', ALIMENTACAO: 'Alimentação', SAUDE: 'Saúde' };
