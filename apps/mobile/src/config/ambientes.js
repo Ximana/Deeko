@@ -12,15 +12,20 @@
  *
  * Mantém os mesmos IDs em `.firebaserc`.
  *
+ * `backend`: onde estão o servidor e as Functions neste ambiente - 'emuladores' (tudo local, grátis, sem cartão),
+ * 'spark' (Firebase real no plano gratuito, sem Functions) ou 'completo' (Functions publicadas, plano Blaze).
+ * Ver `MODOS_BACKEND` em firebase.js e docs/MODO_SPARK.md. Para passares ao Blaze: `backend: 'completo'`.
+ *
  * `dominioLinks` (Fase 14): o domínio dos links de partilha e convites (Firebase Hosting do ambiente). Tem de coincidir com
  * `DOMINIO_PARTILHA` em functions/.env.<ambiente>, com `linksHost` dos flavors (android/app/build.gradle) e com os
  * `applinks:` dos entitlements iOS.
  */
 export const AMBIENTES = {
   dev: {
-    projectId: 'COLOCA-AQUI-O-ID-DO-PROJECTO-DEV',
-    dominioLinks: 'dev.deeko.com',
-    googleWebClientId: 'COLOCA_AQUI_O_WEB_CLIENT_ID_DEV.apps.googleusercontent.com',
+    projectId: 'deeko-dev',
+    backend: 'emuladores', // sem cartão: `npm run emuladores`. Com Blaze: 'completo'.
+    dominioLinks: 'deeko.com',
+    googleWebClientId: '296362007346-p0b3rr2da2hg5gr6bobfht64ml0duf73.apps.googleusercontent.com',
     // App Check: em dev fica desligado (as regras/Functions de dev não o exigem).
     appCheck: { activo: false, forcarDebug: true, debugToken: null },
     // Recolha de dados no arranque (o utilizador pode mudar em Definições).
@@ -28,6 +33,7 @@ export const AMBIENTES = {
   },
   staging: {
     projectId: 'COLOCA-AQUI-O-ID-DO-PROJECTO-STAGING',
+    backend: 'spark', // Firebase real no plano gratuito, sem Functions. Com Blaze: 'completo'.
     dominioLinks: 'staging.deeko.com',
     googleWebClientId: 'COLOCA_AQUI_O_WEB_CLIENT_ID_STAGING.apps.googleusercontent.com',
     // `forcarDebug`: builds de staging distribuídas à equipa usam o provider de
@@ -37,6 +43,7 @@ export const AMBIENTES = {
   },
   prod: {
     projectId: 'COLOCA-AQUI-O-ID-DO-PROJECTO-PROD',
+    backend: 'spark', // Firebase real no plano gratuito, sem Functions. Com Blaze: 'completo'.
     dominioLinks: 'deeko.com',
     googleWebClientId: 'COLOCA_AQUI_O_WEB_CLIENT_ID_PROD.apps.googleusercontent.com',
     appCheck: { activo: true, forcarDebug: false, debugToken: null },

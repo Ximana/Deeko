@@ -1,0 +1,47 @@
+# Compila a app iOS num Mac da GitHub (não precisas de Mac). Corre à mão: Actions > "iOS build" > Run workflow.
+# Resultado: ficheiro .ipa SEM assinatura (ou .zip de simulador) na secção "Artifacts" da execução.
+# Custo: repositórios públicos = grátis. Privados: minutos de macOS contam 10x (~200 min/mês grátis ≈ 6 builds).
+# Alternativa com 500 min macOS grátis/mês: codemagic.yaml.
+name: iOS build
+on:
+  workflow_dispatch:
+    inputs:
+      ambiente: { description: 'Ambiente Firebase', type: choice, options: [dev, staging, prod], default: dev }
+      alvo: { description: 'Destino', type: choice, options: [dispositivo, simulador], default: dispositivo }
+      bundle_id: { description: 'Bundle ID (tem de existir como app iOS no Firebase)', type: string, default: com.deeko }
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults: { run: { working-directory: apps/mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: '3.2', bundler-cache: true, working-directory: apps/mobile }
+      - name: "Escolher Xcode (de preferência 15.4 ou 16.2, anteriores ao erro do fmt)"
+        working-directory: .
+        run: |
+          for v in 15.4 16.2 16.1 16.0; do
+            if [ -d "/Applications/Xcode_$v.app" ]; then sudo xcode-select -s "/Applications/Xcode_$v.app"; break; fi
+          done
+          xcodebuild -version
+      - run: npm ci --legacy-peer-deps
+      - name: GoogleService-Info.plist (opcional, via segredo GOOGLE_SERVICE_INFO_PLIST_B64)
+        env: { B64: '${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}' }
+        run: |
+          if [ -n "$B64" ]; then echo "$B64" | base64 --decode > "ios/Firebase/${{ inputs.ambiente }}/GoogleService-Info.plist"; fi
+      - uses: actions/cache@v4
+        with:
+          path: apps/mobile/ios/Pods
+          key: pods-${{ hashFiles('apps/mobile/package-lock.json', 'apps/mobile/ios/Podfile') }}
+      - run: cd ios && bundle exec pod install
+      - run: ./scripts/ios-build-sem-assinatura.sh "${{ inputs.ambiente }}" "${{ inputs.alvo }}" "${{ inputs.bundle_id }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deeko-ios-${{ inputs.ambiente }}-${{ inputs.alvo }}
+          path: |
+            apps/mobile/build/*.ipa
+            apps/mobile/build/*.zip

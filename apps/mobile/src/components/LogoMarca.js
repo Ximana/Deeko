@@ -32,7 +32,7 @@ function sigla(nome = '') {
  *   3) sigla do nome    → último recurso.
  *
  * Formato esperado de `marca` (ver `parceiros` em utils/dadosSimulados.js):
- *   { nome, logoUrl, logo: { cor: '#7CFF07', icone: 'dumbbell', iconSet: 'materialCommunity' } }
+ *   { nome, logoUrl, logo: { cor: '#FF073A', icone: 'dumbbell', iconSet: 'materialCommunity' } }
  *
  * @param {number} size  Lado do quadrado em dp (ex.: 28 listas pequenas,
  *                       44 listas, 64–88 destaques).
@@ -54,8 +54,8 @@ export default function LogoMarca({ marca, size = 44, style }) {
   }
 
   const logo = marca.logo ?? {};
-  // Sem cor própria da marca → fundo verde da Deeko com ícone escuro (o verde-lima é claro);
-  // com cor própria → ícone branco, como sempre.
+  // Sem cor própria da marca → fundo vermelho da Deeko com ícone branco;
+  // com cor própria → ícone branco também.
   const iconeCor = logo.cor ? '#FFFFFF' : cores.textOnPrimary;
   return (
     <View

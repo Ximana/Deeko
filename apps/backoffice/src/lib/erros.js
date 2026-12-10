@@ -6,6 +6,7 @@ const MENSAGENS = {
   'already-exists': 'Já existe.',
   unavailable: 'Sem ligação ao servidor. Tenta de novo.',
   'deadline-exceeded': 'O servidor demorou demasiado. Tenta de novo.',
+  'funcoes-desligadas': 'Esta operação precisa do servidor da Deeko, que ainda não está activo neste ambiente.',
   internal: 'Erro no servidor. Tenta de novo; se continuar, avisa a equipa técnica.',
 };
 

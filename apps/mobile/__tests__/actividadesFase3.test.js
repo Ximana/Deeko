@@ -140,6 +140,15 @@ describe('modelo da actividade', () => {
     expect(campos.titulo.length).toBeLessThanOrEqual(LIMITES.TITULO_MAX);
   });
 
+  it('o título escrito ao terminar substitui o automático; em branco ou ausente usa o automático', () => {
+    expect(nova({ titulo: '  Treino na Marginal  ' }).actividade.titulo).toBe('Treino na Marginal');
+    const automatico = nova().actividade.titulo;
+    expect(automatico.length).toBeGreaterThan(0);
+    expect(nova({ titulo: '' }).actividade.titulo).toBe(automatico);
+    expect(nova({ titulo: '   ' }).actividade.titulo).toBe(automatico);
+    expect(nova({ titulo: 'x'.repeat(200) }).actividade.titulo).toHaveLength(LIMITES.TITULO_MAX);
+  });
+
   it('a validação mostrada: PENDENTE usa a verificação local, o servidor manda quando decidiu', () => {
     const base = { tipo: 'CORRIDA', inicioMs: T0, fimMs: T0 + 60000, verificacaoLocal: { valida: false, motivos: ['x'] }, pontosEstimados: 7 };
     expect(converterActividade('a', base)).toMatchObject({ valida: false, motivosFraude: ['x'], pontosGanhos: 7, pontosConfirmados: false });

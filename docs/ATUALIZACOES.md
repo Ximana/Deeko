@@ -4,7 +4,11 @@
 
 | Pacote / ferramenta | Versão | Razão |
 |---|---|---|
-| `react-native` | **0.74.5** | Base do projecto. Xcode 15, iOS 13.4+, Android compileSdk 34. |
+| `react-native` | **0.74.5** | Base do projecto. Xcode 15, iOS 13.4+. Android: `compileSdk 35`, `targetSdk 34`, `minSdk 23`, Build-Tools 35.0.0, NDK 27.2.12479018 (valores em `apps/mobile/android/build.gradle`; `android.suppressUnsupportedCompileSdk=35` em `gradle.properties`). |
+| Node.js | **22** | `.nvmrc`; `engines >=22` na raiz; Functions com `"node": "22"`. |
+| JDK | **17** (compilar o Android) · **21+** (emuladores do Firebase e `test:regras`) | O Gradle do RN 0.74 não funciona com o JDK 21 como Java de compilação; o `firebase-tools` 14 exige o 21+ nos emuladores. |
+| `next` / `react` (back-office e site) | 15.5.28 / 19.1.10 | Export estático (`output: 'export'`). |
+| `firebase` (JS, back-office) / `firebase-tools` (CLI) | 11.10.0 / ^14 | O CLI está em `firebase/node_modules` (usa `npx firebase-tools` ou `npm run firebase -- …`). |
 | `@react-native-firebase/*` | **22.4.0** (todos iguais) | Última geração compatível com RN 0.74: Firebase iOS SDK 11, iOS 13, minSdk 21. As versões 23+ pedem iOS 15/Xcode 16; a 27 pede minSdk 24. |
 | `@react-native-google-signin/google-signin` | **14.0.2** | Pod `GoogleSignIn ~> 7.1` (iOS 12+). As 15+/16 usam GoogleSignIn 8/9 (iOS mais recente). |
 | Gradle / AGP | 8.6 / do plugin do RN | Vem do template do RN 0.74. |

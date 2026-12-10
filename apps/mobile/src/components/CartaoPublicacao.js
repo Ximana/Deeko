@@ -221,7 +221,7 @@ export default function CartaoPublicacao({
 
         <View style={styles.conteudoRow}>
           <View style={styles.textoColuna}>
-            {desafioTitulo ? <Text style={[post.titulo, styles.desafioTitulo]}>{desafioTitulo}</Text> : null}
+            {desafioTitulo ? <Text style={[post.destaque, styles.desafioTitulo]}>{desafioTitulo}</Text> : null}
             {descricao ? (
               <View style={styles.descricaoRow}>
                 <Text style={[post.corpo, styles.descricao]}>{descricao}</Text>
@@ -233,19 +233,19 @@ export default function CartaoPublicacao({
             {distanciaKm != null || ritmo || duracaoSeg > 0 ? (
               <Pressable disabled={!onAbrirDetalhe} onPress={onAbrirDetalhe} style={styles.estatisticas} accessibilityRole="button" accessibilityLabel="Ver detalhes da actividade">
                 {distanciaKm != null ? (
-                  <View>
+                  <View style={styles.statItem}>
                     <Text style={[post.apoio, styles.statLabel]}>Distância</Text>
                     <Text style={post.titulo}>{distanciaKm.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km</Text>
                   </View>
                 ) : null}
                 {ritmo ? (
-                  <View style={{ marginTop: distanciaKm != null ? espacamento.sm : 0 }}>
+                  <View style={styles.statItem}>
                     <Text style={[post.apoio, styles.statLabel]}>Ritmo</Text>
                     <Text style={post.titulo}>{ritmo} /km</Text>
                   </View>
                 ) : null}
                 {duracaoSeg > 0 ? (
-                  <View style={{ marginTop: espacamento.sm }}>
+                  <View style={styles.statItem}>
                     <Text style={[post.apoio, styles.statLabel]}>Tempo</Text>
                     <Text style={post.titulo}>{formatarTempo(duracaoSeg)}</Text>
                   </View>
@@ -262,7 +262,7 @@ export default function CartaoPublicacao({
               accessibilityRole="button"
               accessibilityState={{ selected: gostou }}
               accessibilityLabel="Dar kule">
-              {/* Gostou: o próprio ícone fica preenchido a verde (Feather só tem
+              {/* Gostou: o próprio ícone fica preenchido a vermelho (Feather só tem
                   traço, por isso usa-se a versão sólida do MaterialCommunity). */}
               {gostou ? (
                 <Icone set="materialCommunity" name="thumb-up" size={21} color={cores.primaryText} />
@@ -324,11 +324,14 @@ const criarEstilos = (cores) => StyleSheet.create({
   metaTexto: { color: cores.textMuted, marginLeft: espacamento.xs, flexShrink: 1, flex: 1, fontSize: 11, lineHeight: 15 },
   conteudoRow: { flexDirection: 'row', marginTop: espacamento.md },
   textoColuna: { flex: 1, marginRight: espacamento.md },
-  desafioTitulo: { marginBottom: espacamento.xs },
+  // Título da publicação: tamanho/peso próprios (post.destaque) e cor primária do texto, bem acima da descrição.
+  desafioTitulo: { marginBottom: 2 },
   descricaoRow: { flexDirection: 'row', alignItems: 'center' },
   descricao: { color: cores.textSecondary, flexShrink: 1, marginRight: espacamento.xs },
-  estatisticas: { marginTop: espacamento.sm },
+  estatisticas: { marginTop: espacamento.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' },
   statLabel: { color: cores.textSecondary },
+  // Distância, Ritmo e Tempo lado a lado (quebram para a linha seguinte só se o ecrã for muito estreito).
+  statItem: { marginRight: espacamento.lg, marginBottom: espacamento.xs },
   // Contagens alinhadas à direita, junto aos ícones de acção.
   reaccoesRow: {
     // Sempre na MESMA linha (kule + dicas), alinhadas à direita.

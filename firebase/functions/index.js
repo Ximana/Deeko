@@ -6,7 +6,6 @@ const { onCall, onRequest } = require('firebase-functions/v2/https');
 const { onDocumentCreated, onDocumentUpdated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
-const { getStorage } = require('firebase-admin/storage');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const nodemailer = require('nodemailer');
 const { criarHandlers } = require('./handlers');
@@ -51,7 +50,9 @@ const { criarServicoConvites } = require('./convites/servico');
 const { criarHandlersConvites } = require('./convites/handlers');
 const { criarServicoPartilha } = require('./partilha/servico');
 const { criarHandlersPartilha } = require('./partilha/handlers');
-const { getDownloadURL } = require('firebase-admin/storage');
+const { criarAdaptadorCloudinary } = require('./cloudinary/adaptador');
+const { criarServicoCloudinary } = require('./cloudinary/servico');
+const { criarHandlersCloudinary } = require('./cloudinary/handlers');
 
 initializeApp();
 
@@ -69,7 +70,10 @@ initializeApp();
  *   functions/.env.<ambiente>:  EMAIL_REMETENTE=... e APPCHECK_OBRIGATORIO=true|false
  * (ver functions/.env.example e CONFIGURAR_FIREBASE.md)
  */
-const REGIAO = 'europe-west1'; // tem de coincidir com FIREBASE.REGIAO_FUNCTIONS (src/config/firebase.js)
+// Região das Functions. TEM de coincidir com FIREBASE.REGIAO_FUNCTIONS (app), NEXT_PUBLIC_FIREBASE_REGIAO (back-office) e com as
+// rewrites de firebase.json. ATENÇÃO: `eur3` é uma localização do FIRESTORE (multi-região), não uma região de Functions: um deploy
+// com `eur3` falha. `europe-west1` (Bélgica) serve com um Firestore em `eur3` ou `europe-west1`.
+const REGIAO = 'europe-west1';
 const SMTP_URL = defineSecret('SMTP_URL');
 const EMAIL_REMETENTE = defineString('EMAIL_REMETENTE', { default: 'Deeko <nao-responder@deeko.com>' });
 
@@ -170,11 +174,47 @@ Object.entries(admin).forEach(([nome, handler]) => {
 // Fase 7 - social: amizades, perfil público, bloqueios, feed, interacções, denúncias, ranking
 // ---------------------------------------------------------------------------
 const bd = getFirestore();
-// `bucket` só é usado para apagar os ficheiros de publicações eliminadas (o bucket por omissão do projecto).
+
+// ---------------------------------------------------------------------------
+// Ficheiros multimédia (imagens, vídeos, comprovativos): CLOUDINARY, em vez do Firebase Storage (ver cloudinary/ e
+// docs/CONFIGURAR_CLOUDINARY.md). A app envia os ficheiros DIRECTAMENTE ao Cloudinary com uma assinatura que estas Functions
+// só dão a quem tem permissão (as regras do antigo storage.rules vivem em cloudinary/servico.js).
+// Configuração POR AMBIENTE (um «product environment» do Cloudinary por ambiente Firebase):
+//   functions/.env.<ambiente>:  CLOUDINARY_CLOUD_NAME=...   CLOUDINARY_API_KEY=...
+//   firebase functions:secrets:set CLOUDINARY_API_SECRET --project <ambiente>
+// Todas as Functions que falam com o Cloudinary (assinar, confirmar, apagar, limpezas) declaram o segredo (`comCloudinary`).
+// ---------------------------------------------------------------------------
+const CLOUDINARY_API_SECRET = defineSecret('CLOUDINARY_API_SECRET');
+const comCloudinary = opcoesBase => ({ ...opcoesBase, secrets: [...(opcoesBase.secrets ?? []), CLOUDINARY_API_SECRET] });
+// Lido a cada chamada: os segredos só existem em runtime.
+const lerSegredo = s => {
+  try {
+    return s.value();
+  } catch {
+    return '';
+  }
+};
+const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME ?? '';
+const ficheiros = criarServicoCloudinary({
+  db: bd,
+  cloudinary: criarAdaptadorCloudinary({
+    obterConfig: () => ({
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+      apiKey: process.env.CLOUDINARY_API_KEY,
+      apiSecret: lerSegredo(CLOUDINARY_API_SECRET),
+    }),
+  }),
+});
+const cloudinaryH = criarHandlersCloudinary({ servico: ficheiros });
+// Chamadas do utilizador (App Check como as restantes). `timeoutSeconds` curto: só assinam/conferem; o envio não passa por aqui.
+['assinarUploadMidia', 'confirmarUploadMidia', 'apagarMidia'].forEach(nome => {
+  exports[nome] = onCall(comCloudinary({ ...opcoes, timeoutSeconds: 60 }), cloudinaryH[nome]);
+});
+// `bucket` só é usado para apagar os ficheiros de publicações eliminadas (Cloudinary); `cloudName` para validar os URLs da mídia.
 const publicacoesSvc = criarServicoPublicacoes({
   db: bd,
-  bucket: { deleteFiles: opcoesApagar => getStorage().bucket().deleteFiles(opcoesApagar) },
-  permitirHttp: process.env.FUNCTIONS_EMULATOR === 'true',
+  bucket: ficheiros.bucket,
+  cloudName: CLOUDINARY_CLOUD_NAME,
 });
 const amizadesSvc = criarServicoAmizades({
   db: bd,
@@ -182,9 +222,9 @@ const amizadesSvc = criarServicoAmizades({
 });
 const publicacoesComBloqueios = criarServicoPublicacoes({
   db: bd,
-  bucket: { deleteFiles: opcoesApagar => getStorage().bucket().deleteFiles(opcoesApagar) },
+  bucket: ficheiros.bucket,
   haBloqueio: amizadesSvc.haBloqueio,
-  permitirHttp: process.env.FUNCTIONS_EMULATOR === 'true',
+  cloudName: CLOUDINARY_CLOUD_NAME,
 });
 const social = criarHandlersSocial({
   amizades: amizadesSvc,
@@ -192,7 +232,7 @@ const social = criarHandlersSocial({
   denuncias: criarServicoDenuncias({ db: bd }),
   ranking: criarServicoRanking({ db: bd }),
   perfil: criarServicoPerfil({ db: bd }),
-  limpeza: criarLimpeza({ db: bd, amizades: amizadesSvc, publicacoes: publicacoesComBloqueios }),
+  limpeza: criarLimpeza({ db: bd, amizades: amizadesSvc, publicacoes: publicacoesComBloqueios, bucket: ficheiros.bucket }),
   autorizar: async (request, accao) => {
     const ator = await obterPapeis(getAuth(), request);
     exigirPermissao(ator, accao);
@@ -216,13 +256,13 @@ exports.adminConferirRanking = onCall(opcoesAdmin, social.adminConferirRanking);
 // Triggers.
 exports.socialAoCriarPublicacao = onDocumentCreated({ ...opcoesTrigger, document: 'publicacoes/{id}' }, social.aoCriarPublicacao);
 exports.socialAoAlterarPublicacao = onDocumentUpdated({ ...opcoesTrigger, document: 'publicacoes/{id}' }, social.aoAlterarPublicacao);
-exports.socialAoApagarPublicacao = onDocumentDeleted({ ...opcoesTrigger, document: 'publicacoes/{id}' }, social.aoApagarPublicacao);
+exports.socialAoApagarPublicacao = onDocumentDeleted(comCloudinary({ ...opcoesTrigger, document: 'publicacoes/{id}' }), social.aoApagarPublicacao);
 exports.socialAoAlterarReaccao = onDocumentWritten({ ...opcoesTrigger, document: 'publicacoes/{id}/reaccoes/{uid}' }, social.aoAlterarInteraccao);
 exports.socialAoAlterarComentario = onDocumentWritten({ ...opcoesTrigger, document: 'publicacoes/{id}/comentarios/{cid}' }, social.aoAlterarInteraccao);
 exports.socialAoAlterarPerfilPublico = onDocumentWritten({ ...opcoesTrigger, document: 'perfisPublicos/{uid}' }, social.aoAlterarPerfilPublico);
 exports.socialAoAlterarUtilizador = onDocumentWritten({ ...opcoesTrigger, document: 'utilizadores/{uid}' }, social.aoAlterarUtilizador);
 exports.socialAoAlterarActividade = onDocumentUpdated({ ...opcoesTrigger, document: 'actividades/{id}' }, social.aoAlterarActividadeSocial);
-exports.socialAoEliminarUtilizador = onDocumentDeleted({ ...opcoesTrigger, timeoutSeconds: 540, document: 'utilizadores/{uid}' }, social.aoEliminarUtilizador);
+exports.socialAoEliminarUtilizador = onDocumentDeleted(comCloudinary({ ...opcoesTrigger, timeoutSeconds: 540, document: 'utilizadores/{uid}' }), social.aoEliminarUtilizador);
 
 // Ranking (D9): semanal e mensal de hora a hora; o geral lê todo o livro, por isso corre uma vez por dia.
 exports.socialActualizarRankings = onSchedule({ region: REGIAO, schedule: 'every 60 minutes', timeZone: 'Africa/Luanda', timeoutSeconds: 540 }, social.actualizarRankings);
@@ -237,15 +277,8 @@ exports.socialActualizarRankingGeral = onSchedule({ region: REGIAO, schedule: 'e
 // Configuração não secreta em functions/.env.<ambiente> (ver functions/.env.example). Dados bancários: SÓ aqui, nunca na app.
 const PAGAMENTOS_API_KEY = defineSecret('PAGAMENTOS_API_KEY');
 const PAGAMENTOS_WEBHOOK_SEGREDO = defineSecret('PAGAMENTOS_WEBHOOK_SEGREDO');
-const segredosPagamentos = [PAGAMENTOS_API_KEY, PAGAMENTOS_WEBHOOK_SEGREDO];
-const lerSegredo = s => {
-  try {
-    return s.value();
-  } catch {
-    return '';
-  }
-};
-
+// O Cloudinary também: os comprovativos (ficheiros privados) são verificados/lidos/apagados pelo motor de pagamentos.
+const segredosPagamentos = [PAGAMENTOS_API_KEY, PAGAMENTOS_WEBHOOK_SEGREDO, CLOUDINARY_API_SECRET];
 const pagamentosSvc = criarServicoPagamentos({
   db: bd,
   // Lido a cada chamada: os segredos só existem em runtime e a configuração pode mudar entre deploys.
@@ -259,27 +292,17 @@ const pagamentosSvc = criarServicoPagamentos({
   }),
   origens: criarOrigens({ db: bd, haBloqueio: amizadesSvc.haBloqueio }),
   config: () => ({ banco: process.env.PAGAMENTOS_BANCO, titular: process.env.PAGAMENTOS_TITULAR, iban: process.env.PAGAMENTOS_IBAN }),
-  armazenamento: {
-    async verificar(caminho) {
-      const ficheiro = getStorage().bucket().file(caminho);
-      const [existe] = await ficheiro.exists();
-      if (!existe) return { existe: false };
-      const [meta] = await ficheiro.getMetadata();
-      return { existe: true, contentType: meta.contentType, size: Number(meta.size) };
-    },
-    urlDownload: caminho => getDownloadURL(getStorage().bucket().file(caminho)),
-    apagarPrefixo: prefixo => getStorage().bucket().deleteFiles({ prefix: prefixo }),
-  },
+  // Comprovativos: ficheiros PRIVADOS no Cloudinary (verificar tamanho/tipo, URL temporário para a equipa, apagar).
+  armazenamento: ficheiros.armazenamentoPagamentos,
 });
 
 
 // Fase 9 - Matanga (clubes) e eventos (gratuitos; pagos na Fase 13) (ver comunidade/). Os serviços criam-se ANTES das notificações:
 // os lembretes de eventos precisam do serviço de eventos.
 // ---------------------------------------------------------------------------
-const emEmulador = process.env.FUNCTIONS_EMULATOR === 'true';
-const bucketPadrao = { deleteFiles: opcoesApagar => getStorage().bucket().deleteFiles(opcoesApagar) };
-const matangasSvc = criarServicoMatangas({ db: bd, haBloqueio: amizadesSvc.haBloqueio, bucket: bucketPadrao, permitirHttp: emEmulador });
-const eventosSvc = criarServicoEventos({ db: bd, servicoPontos, haBloqueio: amizadesSvc.haBloqueio, bucket: bucketPadrao, permitirHttp: emEmulador, pagamentos: pagamentosSvc });
+const bucketPadrao = ficheiros.bucket;
+const matangasSvc = criarServicoMatangas({ db: bd, haBloqueio: amizadesSvc.haBloqueio, bucket: bucketPadrao, cloudName: CLOUDINARY_CLOUD_NAME });
+const eventosSvc = criarServicoEventos({ db: bd, servicoPontos, haBloqueio: amizadesSvc.haBloqueio, bucket: bucketPadrao, cloudName: CLOUDINARY_CLOUD_NAME, pagamentos: pagamentosSvc });
 const limpezaComunidade = criarLimpezaComunidade({ db: bd, matangas: matangasSvc, eventos: eventosSvc });
 
 // ---------------------------------------------------------------------------
@@ -350,16 +373,17 @@ const comunidade = criarHandlersComunidade({
   'responderConviteMatanga', 'responderPedidoMatanga', 'removerKamone', 'definirPapelKamone', 'transferirPosseMatanga', 'renovarCodigoMatanga',
   'eliminarMatanga', 'criarEvento', 'editarEvento', 'cancelarEvento', 'inscreverEvento', 'cancelarInscricaoEvento', 'decidirInscricaoEvento',
   'confirmarPresencaEvento', 'marcarPresencaEvento', 'renovarCodigoPresencaEvento'].forEach(nome => {
-  exports[nome] = onCall(opcoes, comunidade[nome]);
+  // Eliminar a Matanga apaga a capa no Cloudinary.
+  exports[nome] = onCall(nome === 'eliminarMatanga' ? comCloudinary(opcoes) : opcoes, comunidade[nome]);
 });
 
 // Back-office (sem App Check; papéis ao vivo + auditoria).
-exports.adminModerarMatanga = onCall(opcoesAdmin, comunidade.adminModerarMatanga);
+exports.adminModerarMatanga = onCall(comCloudinary(opcoesAdmin), comunidade.adminModerarMatanga);
 exports.adminCancelarEvento = onCall(opcoesAdmin, comunidade.adminCancelarEvento);
 
 // Triggers: quem sai/é removido perde o acesso (inscrições em eventos só-para-Kamones); conta eliminada.
-exports.comunidadeAoRemoverKamone = onDocumentDeleted({ ...opcoesTrigger, timeoutSeconds: 300, document: 'matangas/{id}/kamones/{uid}' }, comunidade.aoRemoverKamone);
-exports.comunidadeAoEliminarUtilizador = onDocumentDeleted({ ...opcoesTrigger, timeoutSeconds: 540, document: 'utilizadores/{uid}' }, comunidade.aoEliminarUtilizador);
+exports.comunidadeAoRemoverKamone = onDocumentDeleted(comCloudinary({ ...opcoesTrigger, timeoutSeconds: 300, document: 'matangas/{id}/kamones/{uid}' }), comunidade.aoRemoverKamone);
+exports.comunidadeAoEliminarUtilizador = onDocumentDeleted(comCloudinary({ ...opcoesTrigger, timeoutSeconds: 540, document: 'utilizadores/{uid}' }), comunidade.aoEliminarUtilizador);
 
 // ---------------------------------------------------------------------------
 // Fase 10 - Fezada: resgates (transaccionais), balcão do parceiro, expiração
@@ -421,7 +445,7 @@ exports.pagamentosExpirar = onSchedule({ region: REGIAO, schedule: 'every 5 minu
 exports.pagamentosReconciliar = onSchedule({ region: REGIAO, schedule: 'every 15 minutes', timeZone: 'Africa/Luanda', timeoutSeconds: 540, secrets: segredosPagamentos }, pagamentos.reconciliarPagamentos);
 
 // Conta eliminada: os pagamentos guardam-se (contabilidade) mas sem dados pessoais.
-exports.pagamentosAoEliminarUtilizador = onDocumentDeleted({ ...opcoesTrigger, timeoutSeconds: 300, document: 'utilizadores/{uid}' }, pagamentos.aoEliminarUtilizador);
+exports.pagamentosAoEliminarUtilizador = onDocumentDeleted(comCloudinary({ ...opcoesTrigger, timeoutSeconds: 300, document: 'utilizadores/{uid}' }), pagamentos.aoEliminarUtilizador);
 
 // Notificações dos pagamentos (Fase 11).
 exports.notificacoesAoActualizarPagamento = onDocumentUpdated({ ...opcoesTrigger, document: 'pagamentos/{id}' }, gatilhos.aoActualizarPagamento);

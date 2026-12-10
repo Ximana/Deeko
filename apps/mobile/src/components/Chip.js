@@ -5,7 +5,7 @@ import { raio, espacamento, tipografia } from '../theme';
 import { useTema } from '../context/ContextoTema';
 
 /**
- * Chip de filtro (pílula). Inactivo: `surfaceAlt`; activo: verde da marca
+ * Chip de filtro (pílula). Inactivo: `surfaceAlt`; activo: vermelho da marca
  * com texto branco. É o ÚNICO sítio com este estilo - usa-o em qualquer lista
  * de filtros para não haver cópias que divirjam.
  *

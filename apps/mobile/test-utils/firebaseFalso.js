@@ -37,9 +37,10 @@ function repor() {
     commits: [], // nº de operações de cada lote confirmado (writeBatch.commit)
     servidorOffline: false, // getDocFromServer lança firestore/unavailable
     falhaEscrita: null, // código de erro (ex.: 'firestore/permission-denied') para o próximo commit/escrita
-    ficheiros: new Map(), // Storage: caminho -> { uri, meta }
-    storageFalha: null, // código de erro do Storage no próximo envio
-    storagePendurado: false, // o envio nunca termina (sem rede)
+    ficheiros: new Map(), // Cloudinary: caminho (com extensão) -> { uri, meta }
+    midiaFalha: null, // código de erro da Function que assina o envio (ex.: 'functions/permission-denied')
+    midiaEnvioHttp: null, // estado HTTP com que o Cloudinary responde ao envio (ex.: 401, 413)
+    midiaPendurada: false, // o envio nunca termina (sem rede)
     instalacaoId: 'instalacao-aaaa1111bbbb',
     fcmToken: 'fcm-token-1',
     fcmFalha: false,
@@ -389,30 +390,71 @@ const firestore = {
   },
 };
 
-// ------------------------------------------------------------- storage
-const itemStorage = caminho => ({ fullPath: caminho, name: ultimo(caminho) });
-const storage = {
-  getStorage: () => ({}),
-  connectStorageEmulator: () => {},
-  ref: (_s, caminho) => itemStorage(caminho),
-  putFile: (destino, uri, meta) => {
-    const tarefa = Promise.resolve().then(async () => {
-      if (estado.storagePendurado) await new Promise(() => {});
-      if (estado.storageFalha) throw erro(estado.storageFalha);
-      estado.ficheiros.set(destino.fullPath, { uri, meta });
-    });
-    tarefa.cancel = () => {
-      estado.chamadas.push(['cancelarEnvio', destino.fullPath]);
+// ------------------------------------------------------------- Cloudinary (ficheiros)
+// Simula as 3 Functions (assinar / confirmar / apagar) e o POST directo ao Cloudinary (`fetch`). Os ficheiros ficam em
+// `estado.ficheiros` com o caminho lógico (com extensão), como no servidor real.
+const PASTAS_MIDIA = {
+  AVATAR: 'avatares', PUBLICACAO: 'publicacoes', MATANGA_CAPA: 'matangas', EVENTO_BANNER: 'eventos', COMPROVATIVO: 'comprovativos',
+};
+const caminhoMidia = d => `${PASTAS_MIDIA[d.tipo]}/${d.alvoId}/${d.nome}`;
+const semExtensao = c => c.replace(/\.[A-Za-z0-9]{1,5}$/, '');
+
+const midiaFuncoes = {
+  assinarUploadMidia: async d => {
+    if (estado.midiaFalha) throw erro(estado.midiaFalha, 'Não tens permissão para este ficheiro.');
+    const caminho = caminhoMidia(d);
+    const video = /\.(mp4|mov)$/.test(d.nome);
+    return {
+      urlEnvio: `https://api.cloudinary.com/v1_1/fake/${video ? 'video' : 'image'}/upload`,
+      campos: { public_id: semExtensao(caminho), timestamp: '1', type: d.tipo === 'COMPROVATIVO' ? 'authenticated' : 'upload', overwrite: 'false', api_key: 'k', signature: 's' },
+      caminho,
     };
-    return tarefa;
   },
-  getDownloadURL: async r => `https://storage.fake/${encodeURIComponent(r.fullPath)}?alt=media&token=t`,
-  deleteObject: async r => {
-    if (!estado.ficheiros.delete(r.fullPath)) throw erro('storage/object-not-found');
+  confirmarUploadMidia: async d => {
+    const caminho = caminhoMidia(d);
+    if (!estado.ficheiros.has(caminho)) throw erro('functions/failed-precondition', 'O ficheiro não foi recebido. Volta a enviá-lo.');
+    const video = /\.(mp4|mov)$/.test(d.nome);
+    return {
+      tipo: video ? 'video' : 'imagem', caminho, url: d.tipo === 'COMPROVATIVO' ? null : `https://res.cloudinary.com/fake/${video ? 'video' : 'image'}/upload/v1/${caminho}`,
+      bytes: 1000, formato: d.nome.split('.').pop(), largura: 800, altura: 600, duracaoSeg: video ? 12 : null,
+    };
   },
-  listAll: async pasta => ({
-    items: [...estado.ficheiros.keys()].filter(k => k.startsWith(`${pasta.fullPath}/`)).map(itemStorage),
-  }),
+  apagarMidia: async d => {
+    if (d.nome) {
+      estado.ficheiros.delete(caminhoMidia(d));
+      return { resultado: 'APAGADO', apagados: 1 };
+    }
+    const prefixo = `avatares/${d.alvoId}/`;
+    let apagados = 0;
+    [...estado.ficheiros.keys()].forEach(k => {
+      if (k.startsWith(prefixo) && k !== d.manter) {
+        estado.ficheiros.delete(k);
+        apagados += 1;
+      }
+    });
+    return { resultado: 'APAGADO', apagados };
+  },
+};
+
+/** `fetch` falso: só conhece o endpoint de envio do Cloudinary. */
+const fetchFalso = async (url, opcoes = {}) => {
+  if (!/^https:\/\/api\.cloudinary\.com\/v1_1\/fake\/(image|video)\/upload$/.test(url)) throw new Error(`fetch inesperado: ${url}`);
+  if (estado.midiaPendurada) {
+    return new Promise((_, rejeitar) => {
+      opcoes.signal?.addEventListener?.('abort', () => {
+        estado.chamadas.push(['cancelarEnvio', url]);
+        rejeitar(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+      });
+    });
+  }
+  if (estado.midiaEnvioHttp) {
+    return { ok: false, status: estado.midiaEnvioHttp, json: async () => ({ error: { message: estado.midiaEnvioHttp === 413 ? 'File size too large' : 'Invalid Signature' } }) };
+  }
+  const partes = Object.fromEntries(opcoes.body._parts);
+  const nome = partes.file.name;
+  const ext = nome.split('.').pop();
+  estado.ficheiros.set(`${partes.public_id}.${ext}`, { uri: partes.file.uri, meta: { contentType: partes.file.type, campos: partes } });
+  return { ok: true, status: 200, json: async () => ({ public_id: partes.public_id }) };
 };
 
 // ------------------------------------------- messaging / installations
@@ -481,6 +523,7 @@ const funcoes = {
       return { data: { ok: true } };
     }
     if (estado.funcoes[nome]) return { data: await estado.funcoes[nome](data) };
+    if (midiaFuncoes[nome]) return { data: await midiaFuncoes[nome](data) };
     throw erro('functions/not-found');
   },
 };
@@ -538,8 +581,8 @@ const google = {
 // ----------------------------------------------- telemetria / app check
 const analytics = {
   getAnalytics: () => ({}),
-  logEvent: async (_a, nome, params) => { telemetria.push(['evento', nome, params]); },
-  logScreenView: async (_a, params) => { telemetria.push(['ecra', params.screen_name]); },
+  // `screen_view` é o evento padrão dos ecrãs (o antigo `logScreenView` está obsoleto): regista-se como 'ecra'.
+  logEvent: async (_a, nome, params) => { telemetria.push(nome === 'screen_view' ? ['ecra', params.screen_name] : ['evento', nome, params]); },
   setAnalyticsCollectionEnabled: async (_a, v) => { telemetria.push(['analytics-recolha', v]); },
   setUserId: async (_a, uid) => { telemetria.push(['analytics-utilizador', uid]); },
 };
@@ -563,7 +606,7 @@ module.exports = {
   // simula um push a chegar com a app aberta / um toque numa notificação com a app em 2.º plano
   async receberPush(mensagem) { for (const fn of [...estado.ouvintesMensagem]) await fn(mensagem); },
   tocarPush(mensagem) { [...estado.ouvintesToque].forEach(fn => fn(mensagem)); },
-  estado, repor, tick, app: { getApp: () => ({ options: { projectId: estado.projectId } }) }, auth, firestore, storage, messaging, installations, functions: funcoes, google,
+  estado, repor, tick, app: { getApp: () => ({ options: { projectId: estado.projectId } }) }, auth, firestore, fetchFalso, messaging, installations, functions: funcoes, google,
   // utilitário: cria uma conta já registada (com perfil) para os testes
   criarContaRegistada({ email = 'ana@ex.com', senha = 'Segredo123', nif = '000111222LA041', phone } = {}) {
     const conta = novaConta({

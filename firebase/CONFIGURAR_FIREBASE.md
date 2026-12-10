@@ -5,6 +5,9 @@ A app usa **Firebase Authentication** (email, Google, SMS), **Cloud Firestore**,
 `dev`, `staging` e `prod`. O código e a configuração nativa **já estão no repositório**; este guia diz o que
 tens de fazer **na consola e no teu computador** para os ligar.
 
+> 📘 **Guia completo do zero** (pré-requisitos, instalação, Firebase, backoffice, landing, app, emuladores, staging/prod): [`docs/GUIA_COMPLETO_DEEKO.md`](../docs/GUIA_COMPLETO_DEEKO.md).
+> Este documento é a referência **só do Firebase**.
+>
 > Roadmap: isto é a **Fase 1**. Só se dá por concluída quando a lista de [`docs/VALIDACAO_FASE1.md`](../docs/2.%20VALIDACAO_FASE1.md)
 > passar num telemóvel real.
 
@@ -38,6 +41,9 @@ Em **cada** projecto, regista:
 | staging | `com.deeko.staging` | `com.deeko` |
 | prod | `com.deeko` | `com.deeko` |
 
+Regista também, em cada projecto, uma app **Web** (ícone `</>`) para o **back-office**: guarda `apiKey`, `authDomain`, `projectId` e `appId`
+(vão para `apps/backoffice/.env.<ambiente>`; ver §17).
+
 Como cada ambiente é um projecto diferente, o iOS pode usar o mesmo Bundle ID nos três. No Android os sufixos permitem
 **ter dev, staging e prod instalados ao mesmo tempo**.
 
@@ -62,7 +68,7 @@ Em *Definições → Acções do utilizador*, deixa a **protecção contra enume
 ## 3. Preencher a configuração dos ambientes
 
 1. `apps/mobile/src/config/ambientes.js` → para cada ambiente: `projectId` e `googleWebClientId`.
-2. `firebase/.firebaserc` → os mesmos `projectId` nos alias `dev`, `staging`, `prod` (e `default` = dev).
+2. `firebase/.firebaserc` **e** `apps/backoffice/.firebaserc` (são dois ficheiros independentes, ambos com marcadores) → os mesmos `projectId` nos alias `dev`, `staging`, `prod` (e `default` = dev). Não renomeies os alias: todos os scripts os usam (`--project dev`).
 3. Descarrega e guarda os ficheiros de cada ambiente (substituindo os `.example`):
 
    | Ficheiro | Caminho |
@@ -128,7 +134,7 @@ npm run mobile -- android:prod
 ## 6. Firestore
 
 Em cada projecto: **Firestore Database → Criar** em **modo de produção**, região `eur3` ou `europe-west1` (a mesma nos três).
-> **Storage (Fase 2):** antes do 1.º deploy, activa o **Storage** em cada projecto (consola → Storage → Começar). O mesmo comando publica as regras do Firestore e do Storage (`firebase/storage.rules`).
+> **Ficheiros (imagens, vídeos, comprovativos):** já NÃO usam o Firebase Storage: vão para o **Cloudinary**. Não precisas de activar o Storage. Configura o Cloudinary de cada ambiente em [`docs/CONFIGURAR_CLOUDINARY.md`](../docs/CONFIGURAR_CLOUDINARY.md) (variáveis `CLOUDINARY_*` e o segredo `CLOUDINARY_API_SECRET`) **antes** do deploy das Functions.
 
 Publicar regras e índices:
 ```bash
@@ -158,12 +164,20 @@ O Firebase Auth só envia links; para manter o código de 6 dígitos por email h
 Requisitos: **plano Blaze** e um servidor **SMTP** (Brevo, Mailgun, Amazon SES, Gmail com palavra-passe de aplicação…). Por ambiente:
 
 ```bash
+cd firebase
+npx firebase-tools login
 npx firebase-tools functions:secrets:set SMTP_URL --project staging
 #   valor, ex.:  smtps://UTILIZADOR:PALAVRA@smtp.exemplo.com:465
-cp firebase/functions/.env.example firebase/functions/.env.staging     # ajusta EMAIL_REMETENTE e APPCHECK_OBRIGATORIO
+# Os pagamentos (Fase 11) declaram mais dois segredos; têm de existir ANTES do deploy (com o fornecedor simulado serve qualquer valor):
+npx firebase-tools functions:secrets:set PAGAMENTOS_API_KEY --project staging
+npx firebase-tools functions:secrets:set PAGAMENTOS_WEBHOOK_SEGREDO --project staging
+cd ..
+cp firebase/functions/.env.example firebase/functions/.env.staging     # ajusta EMAIL_REMETENTE, APPCHECK_OBRIGATORIO, DOMINIO_PARTILHA...
 npm run firebase -- deploy:funcoes:staging
 ```
-Faz o mesmo para `dev` e `prod`. Sem Blaze, desliga `CANAIS_VERIFICACAO.EMAIL` em `apps/mobile/src/config/firebase.js`.
+Faz o mesmo para `dev` e `prod`. O 1.º deploy demora (10–20 min), pede para activar APIs (Cloud Build, Artifact Registry, Eventarc,
+Cloud Scheduler, Secret Manager…) e publica **15 funções agendadas**, por isso o plano **Blaze** é obrigatório. Sem SMTP ainda, podes
+pôr um valor provisório em `SMTP_URL` (o código por email não será enviado). Sem Blaze, desliga `CANAIS_VERIFICACAO.EMAIL` em `apps/mobile/src/config/firebase.js`.
 A região (`europe-west1`) tem de coincidir em `firebase/functions/index.js` e `apps/mobile/src/config/firebase.js`.
 
 ## 8. App Check
@@ -221,8 +235,9 @@ gcloud billing budgets create --billing-account=ID_DA_CONTA --display-name="deek
 ```bash
 npm run firebase -- emuladores        # Auth :9099, Firestore :8080, Functions :5001, UI :4000
 ```
-Põe `EMULADORES.ACTIVOS = true` em `apps/mobile/src/config/firebase.js`. No emulador de Auth os SMS **não são enviados**: o código aparece na UI
-(`http://localhost:4000`). O App Check não se aplica aos emuladores. Em telemóvel físico define `EMULADORES.HOST` com o IP da tua máquina.
+Arrancam **Auth, Firestore e Functions** (os ficheiros vão para o Cloudinary, que não tem emulador: usa o ambiente `dev` do Cloudinary; as Functions lêem as credenciais de `functions/.env.local` e `functions/.secret.local`) (precisa de **JDK 21+**). Põe `EMULADORES.ACTIVOS = true` em `apps/mobile/src/config/firebase.js`. No emulador de Auth os SMS **não são enviados**: o código aparece na UI
+(`http://localhost:4000`). O App Check não se aplica aos emuladores. Para as funções com segredos, cria `firebase/functions/.secret.local` com `PAGAMENTOS_API_KEY=…` e `PAGAMENTOS_WEBHOOK_SEGREDO=…`.
+`firebase.json` usa `singleProjectMode`: o **ID de projecto dos emuladores tem de coincidir** com o que os clientes usam (o `projectId` do `google-services.json` na app; `NEXT_PUBLIC_FIREBASE_PROJECT_ID` no back-office — o modelo `.env.emuladores.example` usa `demo-deeko`, por isso arranca os emuladores com `--project demo-deeko` ou altera o `.env.emuladores`). Em telemóvel físico define `EMULADORES.HOST` com o IP da tua máquina.
 
 ## 12. CI/CD (GitHub Actions)
 
@@ -277,11 +292,91 @@ Cria também um grupo de testers `equipa` no App Distribution.
 | Pedidos recusados depois de activar o enforce | App Check ainda sem tokens válidos (versão antiga da app, ou token de debug por registar). |
 | `auth/operation-not-allowed` | Método (email, Google, telefone ou Apple) não activado em Authentication nesse projecto. |
 | Email por código: "Serviço indisponível" | Functions não publicadas nesse ambiente, ou região diferente. |
+| Deploy das Functions falha / pede valores | Falta algum dos 3 segredos (`SMTP_URL`, `PAGAMENTOS_API_KEY`, `PAGAMENTOS_WEBHOOK_SEGREDO`) nesse projecto, ou o plano Blaze não está activo. |
+| `Hosting target partilha not configured` | Falta `hosting:sites:create` + `target:apply hosting partilha …` (§16). |
+| `definirAdmin`: "email ainda não está verificado" | Contas criadas na consola não têm o email verificado (§17). |
+| Emuladores não arrancam / erro de Java | O `firebase-tools` 14 precisa de **JDK 21+** (o Android compila com o 17: troca o `JAVA_HOME`). |
+| *"The query requires an index"* | Índices ainda a construir (consola → Firestore → Índices) ou `deploy:regras:<amb>` por fazer. |
+
+## 15. Pagamentos Multicaixa (Fase 11): configuração
+
+Os pagamentos precisam dos **segredos** `PAGAMENTOS_API_KEY` e `PAGAMENTOS_WEBHOOK_SEGREDO` (Secret Manager; ver §7) e de variáveis não secretas em
+`firebase/functions/.env.<ambiente>` (modelo em `.env.example`): `PAGAMENTOS_FORNECEDOR` (`simulado`|`http`), `PAGAMENTOS_AMBIENTE` (`teste`|`producao`),
+`PAGAMENTOS_URL_BASE`, `PAGAMENTOS_ENTIDADE` e os **dados bancários da conta Deeko** (`PAGAMENTOS_BANCO`, `PAGAMENTOS_TITULAR`, `PAGAMENTOS_IBAN`) que a app mostra nas transferências.
+
+- Com o fornecedor `simulado`, qualquer valor serve nos segredos; o que usas em `firebase/functions/scripts/enviarWebhookTeste.js` é o `PAGAMENTOS_WEBHOOK_SEGREDO`.
+- Em `PAGAMENTOS_AMBIENTE=producao` o fornecedor simulado é **recusado**: tem de haver `PAGAMENTOS_FORNECEDOR=http` configurado.
+- URL do webhook a registar no fornecedor: `https://europe-west1-<projecto>.cloudfunctions.net/webhookPagamentos`.
+- Detalhes e checklist: [`docs/13. VALIDACAO_FASE11.md`](../docs/13.%20VALIDACAO_FASE11.md).
+
+## 16. Hosting: back-office, site público e links de partilha
+
+Cada projecto Firebase tem **um site de Hosting por omissão** (`<projecto>.web.app`) e o monorepo usa **dois**:
+
+| Site | Serve | Configuração |
+|---|---|---|
+| Por omissão (`<projecto>.web.app`) | **Back-office** (`apps/backoffice/firebase.json`, sem *target*; `npm run backoffice -- deploy:<amb>`) | `apps/backoffice/.firebaserc` |
+| Site extra (ex.: `deeko-dev-partilha`) | **Site público** (`apps/landing/out`) + `/convite/**` e `/p/**` → Function `paginaPartilha` + `.well-known` (`firebase/firebase.json`, *target* `partilha`) | `firebase/.firebaserc` (`targets`) |
+
+Criar o site extra e ligar o *target* (**uma vez por ambiente**; faz commit do `.firebaserc` alterado):
+
+```bash
+cd firebase
+npx firebase-tools hosting:sites:create deeko-dev-partilha --project dev
+npx firebase-tools target:apply hosting partilha deeko-dev-partilha --project dev
+cd ..
+npm run firebase -- deploy:partilha:dev       # constrói apps/landing e publica hosting:partilha + functions:paginaPartilha
+```
+
+O nome do site é global (como os IDs de projecto): escolhe outro se estiver ocupado.
+
+**Domínio e deep links** (só necessários para os links de convite/partilha, não para correr a app):
+
+1. Liga o domínio (`dev.deeko.com`, `staging.deeko.com`, `deeko.com`) ao site `partilha` (consola → Hosting → Adicionar domínio personalizado).
+2. O **mesmo domínio** tem de estar em: `dominioLinks` (`apps/mobile/src/config/ambientes.js`), `DOMINIO_PARTILHA` (`firebase/functions/.env.<ambiente>`),
+   `manifestPlaceholders linksHost` (`apps/mobile/android/app/build.gradle`) e `applinks:` (entitlements iOS).
+3. Preenche `firebase/hosting-partilha/.well-known/assetlinks.json` (SHA-256 por pacote) e `apple-app-site-association` (Team ID). Com os marcadores `COLOCA…`, os deep links não são verificados.
+
+Passo a passo e verificações: [`docs/LINKS_PARTILHA.md`](../docs/LINKS_PARTILHA.md).
+
+## 17. Primeiro administrador, dados iniciais e back-office
+
+O back-office só deixa entrar quem tem um **papel** (`admin`, `moderador`, `parceiros`). O 1.º `admin` cria-se por script, **uma vez por ambiente**.
+
+1. **Credenciais dos scripts** (Admin SDK): `gcloud auth application-default login` (recomendado) **ou** uma chave de conta de serviço (Consola → Definições do projecto →
+   Contas de serviço → Gerar nova chave privada), guardada **fora do repositório**, com `GOOGLE_APPLICATION_CREDENTIALS`.
+2. **A conta tem de existir e ter o email VERIFICADO.** Ou te registas na própria app (e verificas o código), ou crias o utilizador na consola
+   (Authentication → Utilizadores) e marcas o email como verificado — contas criadas na consola **não** o ficam. Script local de apoio
+   (`firebase/functions/scripts/_verificarEmail.js`, não versionar):
+   ```js
+   'use strict';
+   const { initializeApp } = require('firebase-admin/app');
+   const { getAuth } = require('firebase-admin/auth');
+   initializeApp();
+   (async () => {
+     const u = await getAuth().getUserByEmail(process.argv[2].toLowerCase());
+     await getAuth().updateUser(u.uid, { emailVerified: true });
+     console.log('Email marcado como verificado.');
+   })().catch(e => { console.error(e.message); process.exit(1); });
+   ```
+3. **Atribuir o papel** (a partir de `firebase/functions`; em PowerShell usa `$env:GOOGLE_CLOUD_PROJECT = "<id>"`):
+   ```bash
+   cd firebase/functions
+   export GOOGLE_CLOUD_PROJECT=<id-do-projecto>
+   node scripts/_verificarEmail.js eu@exemplo.com      # só se a conta veio da consola
+   node scripts/definirAdmin.js eu@exemplo.com         # | --papeis=moderador,parceiros | --remover
+   ```
+   A pessoa tem de **terminar sessão e voltar a entrar** no painel. Depois, os papéis gerem-se no back-office (**Equipa**).
+4. **Dados iniciais** (idempotentes, mesmas variáveis): `node scripts/semearCatalogo.js` (3 planos), `node scripts/semearConquistas.js` (8 conquistas),
+   `node scripts/semearRegrasPontuacao.js` (opcional). Parceiros, recompensas e desafios criam-se no back-office. `migrarSocial.js` não é preciso num projecto novo.
+5. **Back-office:** `apps/backoffice/.env.<ambiente>` com os 4 valores da app Web (§1) e `NEXT_PUBLIC_DEEKO_AMBIENTE=<ambiente>`; `npm run backoffice -- dev`
+   (http://localhost:3100) e `npm run backoffice -- deploy:<ambiente>` (site por omissão). Em staging/prod define `BACKOFFICE_ORIGENS=https://<dominio-do-painel>` em
+   `firebase/functions/.env.<ambiente>` (CORS) e volta a fazer `deploy:funcoes`. Depois do 1.º deploy, **back-office → Pesquisa → reconstruir o índice**.
 
 ## Limitações conhecidas
 
 - **Login com a Apple** só em iOS 13+ (a App Store exige-o por haver Google). Em Android não é oferecido. Ver [`docs/LOGIN_APPLE.md`](../docs/4.%20LOGIN_APPLE.md).
-- **Sessões activas** e **foto de perfil**: por fazer (Fase 2).
+- **Sessões activas** (colecção `utilizadores/{uid}/dispositivos`) e **foto de perfil** (Cloudinary): implementadas na Fase 2, a validar em equipamento real (`docs/3. VALIDACAO_FASE2.md`). Terminar a sessão noutro dispositivo é por aplicação, não revoga o token.
 - **NIF duplicado** só é detectado no fim do registo.
 - No registo por SMS, juntar o email ao utilizador de telefone pode pedir "login recente" ao Firebase; se o recusar, a app volta
   ao passo de verificação. Não confirmei o tempo exacto do limite — testa este caso.

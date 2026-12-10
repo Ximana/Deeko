@@ -8,3 +8,6 @@ out/
 *.log
 # copiados de firebase/hosting-partilha por scripts/sincronizar-partilha.mjs (a fonte é lá)
 public/.well-known/
+# copiados de firebase/hosting-partilha por scripts/sincronizar-partilha.mjs
+public/partilha-spark.html
+public/favicon.png

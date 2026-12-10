@@ -1,5 +1,4 @@
-import { httpsCallable } from '@react-native-firebase/functions';
-import { funcoes } from './inicializacao';
+import { chamavel } from './inicializacao';
 import { codigoDoErro, criarErro } from './erros';
 
 /** Códigos em que o servidor explica o motivo em português: a mensagem mostra-se tal e qual. */
@@ -11,7 +10,7 @@ const CODIGOS_DO_SERVIDOR = [
 /** Chama uma Cloud Function e devolve `data`. Erros do servidor viram `app/servidor` com a mensagem original. */
 export async function chamarServidor(nome, dados) {
   try {
-    const r = await httpsCallable(funcoes(), nome)(dados);
+    const r = await chamavel(nome)(dados);
     return r.data;
   } catch (erro) {
     if (CODIGOS_DO_SERVIDOR.includes(codigoDoErro(erro)) && erro.message) {

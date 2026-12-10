@@ -6,12 +6,13 @@
 ## Visão geral e processo
 - [COMO_TRABALHAR.md](./COMO_TRABALHAR.md) — branches, commits, CI, ambientes, releases, contratos entre partes
 - [adr/](./adr/) — decisões de arquitectura (porquê monorepo, geração da marca, contratos, site público)
-- [Site público](../apps/landing/README.md) — landing page, textos legais e como publicar
+- [Site público](../apps/landing/README.md) — landing page, textos legais e como publicar · [Back-office](../apps/backoffice/README.md) · [App mobile](../apps/mobile/README.md)
 - [IDENTIDADE_VISUAL.md](./IDENTIDADE_VISUAL.md) · [INSTRUCOES_IMAGENS.md](./INSTRUCOES_IMAGENS.md) · [LOGOTIPOS.md](./LOGOTIPOS.md)
 - [RENOMEACAO_DEEKO.md](./RENOMEACAO_DEEKO.md) — rebrand RZN → Deeko e o que falta fazer no Firebase
 
 ## Primeiros passos
-[COMO_CRIAR_E_CORRER.md](./COMO_CRIAR_E_CORRER.md) · [Firebase](../firebase/CONFIGURAR_FIREBASE.md) · [GERAR_APK](./GERAR_APK.md.md) · [ATUALIZACOES.md](./ATUALIZACOES.md)
+**[GUIA_COMPLETO_DEEKO.md](./GUIA_COMPLETO_DEEKO.md)** — do zero até ter a app, o back-office e a landing a correr (pré-requisitos, Firebase, deploy, 1.º administrador, emuladores, staging/produção, CI) ·
+[COMO_CRIAR_E_CORRER.md](./COMO_CRIAR_E_CORRER.md) (resumo da app) · [Firebase](../firebase/CONFIGURAR_FIREBASE.md) (referência única) · [GERAR_APK](./GERAR_APK.md) · [ATUALIZACOES.md](./ATUALIZACOES.md) · [Alterações da última actualização](./ALTERACOES-ULTIMA-ATUALIZACAO.md)
 
 ## Configurações específicas
 [Login social](./CONFIGURAR_LOGIN_SOCIAL.md) · [Login com a Apple](./4.%20LOGIN_APPLE.md) · [Mapas](./CONFIGURAR_MAPS.md) · [Splash](./CONFIGURAR_SPLASH.md) ·
@@ -27,7 +28,7 @@
 | `src/`, `android/`, `ios/`, `__tests__/`, `app.json`, `.env` | `apps/mobile/…` |
 | `backoffice/` | `apps/backoffice/` |
 | `functions/` | `firebase/functions/` |
-| `firestore.rules`, `storage.rules`, `firestore.indexes.json`, `firebase.json`, `.firebaserc`, `regras-tests/` | `firebase/…` |
+| `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `.firebaserc`, `regras-tests/` | `firebase/…` |
 | `partilha-web/` | `firebase/hosting-partilha/` (o site servido no domínio é agora `apps/landing`, ver ADR 0004) |
 | `scripts/sincronizar-cores.js` | `packages/marca/gerar.js` |
 | `scripts/gerar-icones.py`, `scripts/verificar-firebase.js` | `apps/mobile/scripts/…` |

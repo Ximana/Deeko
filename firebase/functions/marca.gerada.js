@@ -3,15 +3,16 @@
 const marca = {
   "nome": "Deeko",
   "cores": {
-    "verde": "#7CFF07",
+    "primaria": "#FF073A",
     "preto": "#191919",
-    "verde50": "#F5FFE8",
-    "verde100": "#E8FFCB",
-    "verde200": "#D6FF9F",
-    "verde300": "#C0FF70",
-    "verde600": "#2B8000",
-    "verde700": "#1E5C00",
-    "verdeEscuro": "#24400F"
+    "sobrePrimaria": "#FFFFFF",
+    "primaria50": "#FFF0F3",
+    "primaria100": "#FFE0E6",
+    "primaria200": "#FF9999",
+    "primaria300": "#FF5050",
+    "primaria600": "#D6002F",
+    "primaria700": "#8F0020",
+    "primariaEscura": "#3A0A14"
   },
   "negocio": {
     "codigoPrefixo": "DEEKO"
@@ -20,6 +21,6 @@ const marca = {
 
 module.exports = {
   marca,
-  COR_MARCA: marca.cores.verde,
+  COR_MARCA: marca.cores.primaria,
   CODIGO_PREFIXO: marca.negocio.codigoPrefixo,
 };

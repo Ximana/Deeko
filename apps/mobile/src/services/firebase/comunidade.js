@@ -1,9 +1,8 @@
 import {
   collection, collectionGroup, doc, getDoc, getDocs, limit, orderBy, query, startAfter, where, endAt, startAt,
 } from '@react-native-firebase/firestore';
-import { httpsCallable } from '@react-native-firebase/functions';
-import { deleteObject, getDownloadURL, putFile, ref } from '@react-native-firebase/storage';
-import { armazenamento, bd, funcoes } from './inicializacao';
+import { bd, chamavel } from './inicializacao';
+import { TIPO_MIDIA, apagarMidia, caminhoDoUrl, enviarMidia } from './midia';
 import { codigoDoErro, criarErro } from './erros';
 import { comLimite } from './limite';
 import {
@@ -13,11 +12,11 @@ import { normalizar } from '../../utils/localizacao';
 import { converterFinanceiro, converterRepasse } from '../../utils/eventosPagos';
 
 /**
- * Matanga e eventos (Fase 9; pagos na Fase 13) - acesso ao Firestore, às Functions e ao Storage.
+ * Matanga e eventos (Fase 9; pagos na Fase 13) - acesso ao Firestore, às Functions e ao Cloudinary.
  *
  * REGRA DE OURO: o cliente SÓ LÊ. Entrar, sair, convidar, remover, inscrever, presença e pontos passam por Cloud Functions
  * (firestore.rules nega toda a escrita): é isso que garante o limite de vagas, os contadores e os pontos pagos uma só vez.
- * O cliente apenas envia a capa/banner para o Storage (antes de pedir a criação).
+ * O cliente apenas envia a capa/banner para o Cloudinary (antes de pedir a criação).
  *
  * Paginação: `limit` + cursor `startAfter` (o cursor é o último documento lido). Nunca se carrega "tudo".
  */
@@ -27,7 +26,7 @@ const CODIGOS_DO_SERVIDOR = ['functions/failed-precondition', 'functions/not-fou
 
 async function chamar(nome, dados) {
   try {
-    const r = await httpsCallable(funcoes(), nome)(dados);
+    const r = await chamavel(nome)(dados);
     return r.data;
   } catch (erro) {
     if (CODIGOS_DO_SERVIDOR.includes(codigoDoErro(erro)) && erro.message) {
@@ -169,31 +168,21 @@ export const transferirPosseDaMatanga = (matangaId, uid) => chamar('transferirPo
 export const renovarCodigoDaMatanga = matangaId => chamar('renovarCodigoMatanga', { matangaId });
 export const eliminarMatanga = matangaId => chamar('eliminarMatanga', { matangaId });
 
-/** Envia a capa (JPEG já reduzido) para `matangas/{id}/capa_<ts>.jpg` e devolve o URL. */
+/** Envia a capa (JPEG já reduzido) para `matangas/{id}/capa_<ts>.jpg` no Cloudinary e devolve o URL. */
 export async function enviarCapaDaMatanga(matangaId, uriLocal) {
-  const destino = ref(armazenamento(), `matangas/${matangaId}/capa_${Date.now()}.jpg`);
-  const tarefa = putFile(destino, uriLocal, { contentType: 'image/jpeg' });
-  await comLimite(tarefa, LIMITE_ENVIO_IMAGEM_MS, () => tarefa.cancel?.());
-  return { url: await comLimite(getDownloadURL(destino), 20000), caminho: destino.fullPath };
+  const r = await enviarMidia({
+    tipo: TIPO_MIDIA.MATANGA_CAPA, alvoId: matangaId, nome: `capa_${Date.now()}.jpg`, uriLocal, contentType: 'image/jpeg', limiteEnvioMs: LIMITE_ENVIO_IMAGEM_MS,
+  });
+  return { url: r.url, caminho: r.caminho };
 }
-
-/** Caminho do ficheiro no Storage a partir do URL de descarga (`.../o/matangas%2Fx%2Fcapa_1.jpg?alt=media`). */
-export const caminhoDoUrl = url => {
-  const m = /\/o\/([^?]+)/.exec(String(url ?? ''));
-  if (!m) return null;
-  try {
-    return decodeURIComponent(m[1]);
-  } catch {
-    return null;
-  }
-};
 
 /** Apaga uma capa/banner antigo (melhor esforço: nunca falha a operação principal). */
 export const apagarImagemAntiga = async url => {
   const caminho = caminhoDoUrl(url);
-  if (!caminho || !/^(matangas|eventos)\//.test(caminho)) return;
+  const m = /^(matangas|eventos)\/([^/]+)\/([^/]+)$/.exec(caminho ?? '');
+  if (!m) return;
   try {
-    await deleteObject(ref(armazenamento(), caminho));
+    await apagarMidia({ tipo: m[1] === 'matangas' ? TIPO_MIDIA.MATANGA_CAPA : TIPO_MIDIA.EVENTO_BANNER, alvoId: m[2], nome: m[3] });
   } catch {
     // ficheiro já apagado ou sem permissão: sem importância
   }
@@ -313,10 +302,10 @@ export const marcarPresencaDe = (eventoId, uid) => chamar('marcarPresencaEvento'
 export const renovarCodigoDePresenca = eventoId => chamar('renovarCodigoPresencaEvento', { eventoId });
 
 export async function enviarBannerDoEvento(eventoId, uriLocal) {
-  const destino = ref(armazenamento(), `eventos/${eventoId}/banner_${Date.now()}.jpg`);
-  const tarefa = putFile(destino, uriLocal, { contentType: 'image/jpeg' });
-  await comLimite(tarefa, LIMITE_ENVIO_IMAGEM_MS, () => tarefa.cancel?.());
-  return { url: await comLimite(getDownloadURL(destino), 20000), caminho: destino.fullPath };
+  const r = await enviarMidia({
+    tipo: TIPO_MIDIA.EVENTO_BANNER, alvoId: eventoId, nome: `banner_${Date.now()}.jpg`, uriLocal, contentType: 'image/jpeg', limiteEnvioMs: LIMITE_ENVIO_IMAGEM_MS,
+  });
+  return { url: r.url, caminho: r.caminho };
 }
 
 /** Denúncia de uma Matanga (Fase 7 `denunciar` com `alvoTipo: 'MATANGA'`). */

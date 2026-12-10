@@ -27,7 +27,9 @@
     "test:regras": "npm --prefix firebase test",
     "test": "npm run verificar && npm run test:functions && npm run test:backoffice && npm run test:landing && npm run test:mobile",
     "test:tudo": "npm test && npm run test:regras",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "emuladores": "npm --prefix firebase run emuladores --",
+    "agendador": "npm --prefix firebase run agendador --"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.0.0",

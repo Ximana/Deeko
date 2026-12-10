@@ -1,6 +1,5 @@
 import { collection, collectionGroup, getDocs, onSnapshot, query, where } from '@react-native-firebase/firestore';
-import { httpsCallable } from '@react-native-firebase/functions';
-import { bd, funcoes } from './inicializacao';
+import { bd, chamavel } from './inicializacao';
 import { comLimite } from './limite';
 import { codigoDoErro, criarErro } from './erros';
 
@@ -51,7 +50,7 @@ const CODIGOS_DO_SERVIDOR = ['functions/failed-precondition', 'functions/not-fou
 
 async function chamar(nome, dados) {
   try {
-    const r = await httpsCallable(funcoes(), nome)(dados);
+    const r = await chamavel(nome)(dados);
     return r.data;
   } catch (erro) {
     // O servidor explica o motivo em português: mostra-se tal e qual.

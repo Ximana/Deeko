@@ -2,11 +2,11 @@
  * =============================================================
  *  ARQUIVO DE CORES - ÚNICA FONTE DA IDENTIDADE VISUAL DA APP
  * =============================================================
- * Identidade Deeko: VERDE-LIMA (#7CFF07) + preto (#191919) + branco.
+ * Identidade Deeko: VERMELHO (#FF073A) + preto (#191919) + branco.
  * Tudo o resto (cinzentos, feedback) é neutro/UI e serve só de apoio
  * à leitura - não faz parte da identidade visual.
  *
- * MONOREPO: as cores da MARCA (o verde, o preto e a escala verde*) vêm de
+ * MONOREPO: as cores da MARCA (o vermelho, o preto e a escala primaria*) vêm de
  * `packages/marca/marca.json` (fonte única para app, back-office e Functions)
  * através do ficheiro gerado `./marca.gerada.js`. Para um rebrand:
  *   1. edita packages/marca/marca.json
@@ -18,32 +18,35 @@
  * (ver src/context/ContextoTema.js), que devolve o conjunto certo
  * consoante o tema activo (claro ou escuro).
  *
- * Contraste: o verde-lima é CLARO. Por isso:
- *   - sobre fundos preenchidos com `primary` usa SEMPRE `textOnPrimary` (preto);
+ * Contraste: o vermelho vivo (#FF073A) dá só 3,9:1 com branco e 4,5:1 com o preto da marca. Por isso:
+ *   - sobre fundos preenchidos com `primary` usa SEMPRE `textOnPrimary` (branco, texto em negrito);
  *   - para texto/ícones/bordas de acento sobre o fundo da app usa `primaryText`
- *     (verde escuro acessível no tema claro, verde-lima no tema escuro).
+ *     (vermelho escuro #D6002F, 5,4:1, no tema claro; #FF5050, 5,5:1, no tema escuro).
+ *   - o vermelho também é a cor de erro: por isso o "sucesso" é neutro (preto/branco), nunca vermelho.
  * =============================================================
  */
 import { marca } from './marca.gerada';
 
 // ----- MARCA (vem de packages/marca/marca.json) ---------------
-const verdeMarca = marca.cores.verde; // verde-lima oficial (logo, botões, destaques)
-const pretoMarca = marca.cores.preto; // preto oficial (texto, fundo escuro, texto sobre verde)
+const primariaMarca = marca.cores.primaria; // vermelho oficial (logo, botões, destaques)
+const pretoMarca = marca.cores.preto; // preto oficial (texto e fundo escuro)
+const sobrePrimaria = marca.cores.sobrePrimaria; // texto/ícones sobre o vermelho (branco)
 
-// Escala derivada do verde da marca (tons para estados, fundos suaves,
-// texto sobre fundo claro, etc.). verde200/300 são os tons dos quadrados
+// Escala derivada do vermelho da marca (tons para estados, fundos suaves,
+// texto sobre fundo claro, etc.). primaria200/300 são os tons dos quadrados
 // do padrão da identidade.
 const paleta = {
-  verde50: marca.cores.verde50,
-  verde100: marca.cores.verde100,
-  verde200: marca.cores.verde200, // quadrado claro do padrão
-  verde300: marca.cores.verde300, // quadrado médio do padrão
-  verde500: verdeMarca,
-  verde600: marca.cores.verde600, // texto/ícone verde sobre fundo CLARO (contraste 5:1 sobre branco)
-  verde700: marca.cores.verde700,
-  verdeEscuro: marca.cores.verdeEscuro, // fundo verde-escuro para o tema escuro
+  primaria50: marca.cores.primaria50,
+  primaria100: marca.cores.primaria100,
+  primaria200: marca.cores.primaria200, // quadrado claro do padrão (#FF9999)
+  primaria300: marca.cores.primaria300, // quadrado médio do padrão (#FF5050)
+  primaria500: primariaMarca,
+  primaria600: marca.cores.primaria600, // texto/ícone vermelho sobre fundo CLARO (contraste 5,4:1 sobre branco)
+  primaria700: marca.cores.primaria700,
+  primariaEscura: marca.cores.primariaEscura, // fundo vermelho muito escuro para o tema escuro
 
   branco: '#FFFFFF',
+  sobrePrimaria,
 
   // Neutros (cinzentos) - apoiam texto e divisórias, não são "cor de marca"
   cinza25: '#FAFAFA',
@@ -72,21 +75,21 @@ const paleta = {
   ambar: '#D97706',
 
   // Tom suave pontual (banner de resumo semanal da Home e faixa dos parceiros):
-  // tinta verde muito clara da escala da marca, definida aqui para nunca
+  // tinta vermelha muito clara da escala da marca, definida aqui para nunca
   // ficar "hardcoded" num ecrã. (Nome histórico `creme` mantido por compatibilidade.)
-  creme: '#F1FFDE',
+  creme: '#FFF0F3',
 };
 
 // ---- Tema claro (padrão) ----
 export const coresClaro = {
   // Marca
-  primary: paleta.verde500, // preenchimentos (botões, selos, barras)
-  primaryText: paleta.verde600, // texto/ícones/bordas de acento sobre o fundo da app
-  primarySoft: paleta.verde50,
-  primaryLight: paleta.verde100,
-  primaryMid: paleta.verde300,
-  primaryDark: paleta.verde600,
-  primaryDarker: paleta.verde700,
+  primary: paleta.primaria500, // preenchimentos (botões, selos, barras)
+  primaryText: paleta.primaria600, // texto/ícones/bordas de acento sobre o fundo da app
+  primarySoft: paleta.primaria50,
+  primaryLight: paleta.primaria100,
+  primaryMid: paleta.primaria300,
+  primaryDark: paleta.primaria600,
+  primaryDarker: paleta.primaria700,
 
   // Fundos
   background: paleta.branco,
@@ -111,12 +114,13 @@ export const coresClaro = {
   textPrimary: paleta.preto,
   textSecondary: paleta.cinza500,
   textMuted: paleta.cinza400,
-  textOnPrimary: paleta.preto, // texto/ícones sobre `primary` (verde-lima é claro)
+  textOnPrimary: paleta.sobrePrimaria, // texto/ícones sobre `primary` (branco sobre o vermelho)
   textDisabled: paleta.cinza300,
 
   // Feedback
-  success: paleta.verde600,
-  successSoft: paleta.verde50,
+  // Sucesso NEUTRO: o vermelho da marca é parecido com o de erro e não pode significar "ok".
+  success: paleta.preto,
+  successSoft: paleta.cinza100,
   error: paleta.vermelho,
   errorSoft: paleta.vermelhoSuaveClaro,
   warning: paleta.ambar,
@@ -142,14 +146,14 @@ export const coresClaro = {
 
 // ---- Tema escuro ----
 export const coresEscuro = {
-  // Marca (o verde-lima mantém-se; no escuro serve também de cor de texto/acento)
-  primary: paleta.verde500,
-  primaryText: paleta.verde500,
+  // Marca (o vermelho mantém-se nos preenchimentos; como texto/acento usa o tom #FF5050)
+  primary: paleta.primaria500,
+  primaryText: paleta.primaria300,
   primarySoft: paleta.chumbo700,
-  primaryLight: paleta.verdeEscuro,
-  primaryMid: paleta.verde500,
-  primaryDark: paleta.verde300,
-  primaryDarker: paleta.verde100,
+  primaryLight: paleta.primariaEscura,
+  primaryMid: paleta.primaria500,
+  primaryDark: paleta.primaria300,
+  primaryDarker: paleta.primaria100,
 
   // Fundos
   background: paleta.chumbo900,
@@ -171,11 +175,11 @@ export const coresEscuro = {
   textPrimary: paleta.branco,
   textSecondary: paleta.cinzaClaro,
   textMuted: paleta.cinzaMedio,
-  textOnPrimary: paleta.preto,
+  textOnPrimary: paleta.sobrePrimaria,
   textDisabled: paleta.chumbo500,
 
   // Feedback
-  success: paleta.verde500,
+  success: paleta.branco,
   successSoft: paleta.chumbo700,
   error: '#F87171',
   errorSoft: paleta.vermelhoSuave,
@@ -192,10 +196,10 @@ export const coresEscuro = {
 
   // Indicador do separador activo no menu inferior. No tema escuro a barra
   // (#191919) quase se confunde com o fundo do ecrã e com o resto da UI, por
-  // isso o branco translúcido é mais discreto e ganha um contorno verde-lima
+  // isso o branco translúcido é mais discreto e ganha um contorno vermelho
   // fino para continuar inequívoco sem "gritar".
   tabActivaFundo: 'rgba(255,255,255,0.12)',
-  tabActivaBorda: 'rgba(124,255,7,0.60)',
+  tabActivaBorda: 'rgba(255,7,58,0.60)',
 
   // Fundo do botão-seletor escuro (ex.: tipo de actividade em "Pra cima
   // deles"). No tema escuro o preto da paleta (#191919) quase não se distingue

@@ -44,8 +44,13 @@ if (em_falta.length) {
   console.error(`Em falta em .env.${ambiente}: ${em_falta.join(', ')}`);
   process.exit(1);
 }
-if (ambiente !== 'emuladores' && env.NEXT_PUBLIC_USAR_EMULADORES === 'true') {
-  console.error('NEXT_PUBLIC_USAR_EMULADORES=true só é permitido em .env.emuladores.');
+if (ambiente !== 'emuladores' && (env.NEXT_PUBLIC_USAR_EMULADORES === 'true' || env.NEXT_PUBLIC_BACKEND_MODO === 'emuladores')) {
+  console.error('Os emuladores (NEXT_PUBLIC_USAR_EMULADORES=true / NEXT_PUBLIC_BACKEND_MODO=emuladores) só são permitidos em .env.emuladores.');
+  console.error(`Sem cartão, em .env.${ambiente} usa NEXT_PUBLIC_BACKEND_MODO=spark (Firebase real, sem Functions).`);
+  process.exit(1);
+}
+if (!['emuladores', 'spark', 'completo', undefined].includes(env.NEXT_PUBLIC_BACKEND_MODO)) {
+  console.error(`NEXT_PUBLIC_BACKEND_MODO inválido: "${env.NEXT_PUBLIC_BACKEND_MODO}" (usa emuladores | spark | completo).`);
   process.exit(1);
 }
 

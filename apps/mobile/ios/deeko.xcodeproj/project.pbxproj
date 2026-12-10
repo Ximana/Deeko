@@ -555,12 +555,15 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.deeko;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DEEKO_BUNDLE_ID)";
+				DEEKO_BUNDLE_ID = com.deeko;
+				TARGETED_DEVICE_FAMILY = 1;
 				PRODUCT_NAME = deeko;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
-				CODE_SIGN_ENTITLEMENTS = deeko/deeko.entitlements;
+				DEEKO_ENTITLEMENTS = deeko/deeko.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "$(DEEKO_ENTITLEMENTS)";
 			};
 			name = Debug;
 		};
@@ -582,11 +585,14 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.deeko;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DEEKO_BUNDLE_ID)";
+				DEEKO_BUNDLE_ID = com.deeko;
+				TARGETED_DEVICE_FAMILY = 1;
 				PRODUCT_NAME = deeko;
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
-				CODE_SIGN_ENTITLEMENTS = deeko/deekoRelease.entitlements;
+				DEEKO_ENTITLEMENTS = deeko/deekoRelease.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "$(DEEKO_ENTITLEMENTS)";
 			};
 			name = Release;
 		};

@@ -34,8 +34,9 @@ A resposta fica na CDN até 5 minutos (`s-maxage=300`): uma publicação tornada
 
 ## 2. Configurar (por ambiente)
 
-1. **Site do Hosting.** Na consola do Firebase de cada ambiente crias um site (ex.: `deeko-partilha-prod`), ligas o domínio (`deeko.com`,
-   `staging.deeko.com`, `dev.deeko.com`) e aplicas o alvo:
+1. **Site do Hosting.** O site por omissão do projecto (`<projecto>.web.app`) fica para o **back-office**; este usa um **site extra**. Crias um por ambiente (consola do Firebase → Hosting → *Adicionar outro site*,
+   ou `npx firebase-tools hosting:sites:create deeko-partilha-prod --project <alias>`, a partir de `firebase/`), ligas o domínio (`deeko.com`,
+   `staging.deeko.com`, `dev.deeko.com`) e aplicas o alvo (grava em `firebase/.firebaserc`: faz commit):
    ```
    firebase target:apply hosting partilha <id-do-site> --project <alias>
    npm run firebase -- deploy:partilha:<ambiente>      # constrói apps/landing e publica hosting:partilha + functions:paginaPartilha

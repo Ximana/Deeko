@@ -57,7 +57,7 @@ export default function MotorDemo({ children }) {
   );
 
   const publicarActividade = useCallback(
-    actividade => {
+    (actividade, opcoes = {}) => {
       if (!actividade || actividade.valida === false) return null;
       const id = `act-${actividade.id}`;
       const percurso = (actividade.pontosPercurso ?? [])
@@ -65,7 +65,8 @@ export default function MotorDemo({ children }) {
         .map(p => ({ latitude: p.latitude, longitude: p.longitude }));
       const publicacao = {
         id, actividadeId: actividade.id, propria: true, utilizador: autorActual, data: actividade.data ?? new Date().toISOString(),
-        descricao: actividade.titulo, tipo: actividade.tipo, distanciaKm: actividade.distanciaKm, duracaoSeg: actividade.segundos,
+        // Título (escrito ao terminar, ou o automático) em destaque; a legenda da pessoa fica na descrição.
+        desafioTitulo: actividade.titulo, descricao: opcoes.texto ?? null, tipo: actividade.tipo, distanciaKm: actividade.distanciaKm, duracaoSeg: actividade.segundos,
         calorias: actividade.calorias, pontosGanhos: actividade.pontosGanhos,
         ritmo: formatarPaceCurto(actividade.segundos, actividade.distanciaKm).replace(',', ':'), percurso, kule: 0, dicas: 0,
       };

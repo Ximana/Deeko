@@ -20,7 +20,7 @@ import { insetInferior } from '../../config/publicidade';
 import { MODO_DEMO_ACTIVO } from '../../config/firebase';
 import { descreverErro, foiCancelado, loginAppleDisponivel } from '../../services/firebase';
 
-// Padrão decorativo de quadrados (tons de verde da marca), usado como
+// Padrão decorativo de quadrados (tons de vermelho da marca), usado como
 // elemento gráfico no canto superior direito do ecrã de login/registo.
 const padraoQuadrados = require('../../assets/images/padrao-quadrados-login.png');
 const PROPORCAO_PADRAO = 1; // imagem quadrada (209x209)

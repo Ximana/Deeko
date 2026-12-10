@@ -3,9 +3,9 @@ import { View, StyleSheet, ScrollView, Share } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useFocusEffect } from '@react-navigation/native';
 import {
-  Texto as Text, Cabecalho, Cartao, Botao, BotaoIcone, Icone, Selo, VistaFade, EstadoVazio, BannerEvento, MenuOpcoes, FolhaDenunciar,
+  Texto as Text, Cabecalho, Cartao, Botao, BotaoIcone, Icone, Selo, VistaFade, EstadoVazio, MenuOpcoes, FolhaDenunciar,
 } from '../../components';
-import { espacamento, tipografia, raio } from '../../theme';
+import { espacamento, tipografia } from '../../theme';
 import { useTema } from '../../context/ContextoTema';
 import { useAutenticacao } from '../../context/ContextoAutenticacao';
 import { ROTAS } from '../../navigation/rotas';
@@ -138,7 +138,6 @@ export default function EcraDetalheClubeReal({ navigation, route }) {
       />
       <ScrollView contentContainerStyle={styles.container}>
         <VistaFade style={styles.hero}>
-          <BannerEvento uri={matanga.capaUri} tipo={matanga.tipo} tamanhoIcone={34} style={styles.banner} />
           <Text style={[tipografia.h2, styles.title]}>{matanga.nome}</Text>
           <View style={styles.badgesRow}>
             <Selo label={rotuloKamonesDe(matanga.membros)} tone="neutral" />
@@ -280,7 +279,6 @@ function LinhaInfo({ styles, cores, icone, texto, ultima = false }) {
 const criarEstilos = (cores) => StyleSheet.create({
   container: { paddingHorizontal: espacamento.lg, paddingTop: espacamento.lg, paddingBottom: espacamento.xxxl },
   hero: { alignItems: 'center', marginBottom: espacamento.lg },
-  banner: { width: '100%', aspectRatio: 16 / 9, borderRadius: raio.lg, marginBottom: espacamento.md },
   title: { textAlign: 'center', marginBottom: espacamento.sm },
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: espacamento.xs },
   infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: espacamento.xs },

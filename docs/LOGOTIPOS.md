@@ -12,7 +12,7 @@ Tamanhos sugeridos (`size`, em dp): 24–28 em selos/linhas pequenas, 44 em list
 64–88 em destaques (detalhe do parceiro / recompensa).
 
 ## Padrão de exemplo
-Quadrado arredondado na cor da marca (ou verde-lima da Deeko se não tiver cor), com um ícone desportivo
+Quadrado arredondado na cor da marca (ou vermelho da Deeko se não tiver cor), com um ícone desportivo
 (`MaterialCommunityIcons`). Definido em cada marca (`apps/mobile/src/utils/dadosSimulados.js`):
 
 ```js

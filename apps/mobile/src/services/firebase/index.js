@@ -6,6 +6,7 @@ export * from './autenticacao';
 export * from './appCheck';
 export * from './telemetria';
 export * from './armazenamento';
+export * from './midia';
 export * from './dispositivos';
 export * from './notificacoes';
 export * from './actividades';

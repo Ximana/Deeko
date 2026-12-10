@@ -39,8 +39,9 @@ const FILTROS = [
  *
  * `cabecalho`: elemento mostrado por cima da lista (o saldo).
  * `comFiltros`: chips Todos / Ganhos / Gastos (aplicam-se às páginas já carregadas).
+ * `semIcones`: linhas sem o ícone à esquerda (usado na Carteira de pontos).
  */
-export default function ListaExtracto({ cabecalho = null, comFiltros = false }) {
+export default function ListaExtracto({ cabecalho = null, comFiltros = false, semIcones = false }) {
   const { cores } = useTema();
   const styles = useMemo(() => criarEstilos(cores), [cores]);
   const { itens, fim, aCarregar, aCarregarMais, carregarMais, erro } = useExtracto();
@@ -89,7 +90,7 @@ export default function ListaExtracto({ cabecalho = null, comFiltros = false }) 
       }
       renderItem={({ item }) => (
         <ItemLista
-          left={<Icone name={ICON_TIPO[item.tipo] ?? 'circle'} size={18} color={cores.primaryDark} />}
+          left={semIcones ? null : <Icone name={ICON_TIPO[item.tipo] ?? 'circle'} size={18} color={cores.primaryDark} />}
           title={item.descricao}
           subtitle={item.data ? new Date(item.data).toLocaleDateString('pt-PT') : ''}
           right={

@@ -8,10 +8,12 @@ import { name as appName } from './app.json';
 import { registarServicoPrimeiroPlano } from './src/services/notificacaoActividade';
 import { registarTratadorSegundoPlano } from './src/services/notificacoesPush';
 import { criarCanaisNotificacao } from './src/services/notificacoesCanais';
-import { iniciarFirebase, iniciarAppCheck, iniciarTelemetria, ambienteActual } from './src/services/firebase';
+import { iniciarFirebase, iniciarAppCheck, iniciarTelemetria, ambienteActual, sondarEmuladores } from './src/services/firebase';
 
 // Antes de qualquer ecrã: idioma dos emails, emuladores (dev) e Google Sign-In.
 iniciarFirebase();
+// Só em dev com `backend: 'emuladores'`: avisa no log se os emuladores não estiverem a correr.
+sondarEmuladores();
 // App Check (prova que o pedido vem da nossa app) e telemetria (Analytics +
 // Crashlytics, respeitando a escolha do utilizador). Nenhum bloqueia o arranque;
 // o contexto de autenticação espera pelo App Check antes do 1.º pedido.

@@ -75,7 +75,8 @@ export default function EcraListaEventosReal({ navigation }) {
           const estado = textoEstadoInscricao(item);
           return (
             <Cartao style={styles.card} onPress={() => navigation.navigate(ROTAS.DETALHE_EVENTO, { id: item.id })}>
-              <BannerEvento uri={item.bannerUrl} tipo={item.tipo} tamanhoIcone={30} style={styles.banner} />
+              {/* Só com imagem a sério; sem imagem não há bloco com ícone. */}
+              {item.bannerUrl ? <BannerEvento uri={item.bannerUrl} tipo={item.tipo} style={styles.banner} /> : null}
               <View style={styles.corpo}>
                 <Text style={tipografia.subtitle} numberOfLines={2}>{item.titulo}</Text>
                 <View style={styles.linha}>

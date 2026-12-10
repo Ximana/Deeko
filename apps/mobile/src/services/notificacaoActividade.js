@@ -43,7 +43,7 @@ const ID_CANAL_ANDROID = 'actividade-em-curso';
 const ID_NOTIFICACAO = 'actividade-em-curso';
 const ID_ACCAO_ABRIR = 'abrir-actividade';
 
-// Cor da identidade da app (verde-lima). No Android, sem `color` a notificação
+// Cor da identidade da app (vermelho). No Android, sem `color` a notificação
 // usa a cor de destaque do sistema (azul em muitos telemóveis) no ícone e no
 // nome da app. Vem do tema, a única fonte das cores da marca (theme/cores.js).
 const COR_NOTIFICACAO = cores.primary;

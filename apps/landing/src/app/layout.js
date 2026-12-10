@@ -13,7 +13,7 @@ export const metadata = {
   robots: INDEXAVEL ? { index: true, follow: true } : { index: false, follow: false },
 };
 
-export const viewport = { themeColor: '#7cff07', colorScheme: 'light' };
+export const viewport = { themeColor: '#ff073a', colorScheme: 'light' };
 
 export default function RootLayout({ children }) {
   return (

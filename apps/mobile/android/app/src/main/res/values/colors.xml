@@ -1,5 +1,5 @@
 <resources>
     <color name="bootsplash_background">#ffffff</color>
     <!-- Verde-lima da marca (theme/cores.js, primary): cor do ícone nas notificações push. -->
-    <color name="notificacao_cor">#7CFF07</color>
+    <color name="notificacao_cor">#FF073A</color>
 </resources>

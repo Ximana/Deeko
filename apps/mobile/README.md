@@ -2,135 +2,110 @@
 
 > **Monorepo:** esta pasta é `apps/mobile`. Corre os comandos aqui dentro, ou da raiz com `npm run mobile -- <script>`. A app é autónoma (o seu `node_modules`); as cores da marca vêm de `src/theme/marca.gerada.js` (gerado de `packages/marca`; não editar). Visão geral: [README da raiz](../../README.md).
 
-App mobile (React Native CLI puro, **sem Expo**) para o Deeko — práticas de
-exercício (corrida, ciclismo, caminhada) com pontos, níveis, desafios,
-componente social e loja de recompensas. O backend é o **Firebase** (Auth, Firestore,
-Functions); os módulos de produto ainda correm sobre dados de exemplo — ver o roadmap.
+App mobile (React Native CLI puro, **sem Expo**, RN 0.74.5) para o Deeko — práticas de exercício (corrida, ciclismo, caminhada) com pontos,
+níveis, desafios, componente social, comunidade (Matangas e eventos), loja de recompensas (Fezada) e subscrição.
+O backend é o **Firebase** (Auth, Firestore, Functions, Messaging, App Check, Crashlytics, Analytics); os ficheiros multimédia (imagens, vídeos, comprovativos) ficam no **Cloudinary**.
 
-> ✅ **Primeiros passos:** [`docs/COMO_CRIAR_E_CORRER.md`](../../docs/COMO_CRIAR_E_CORRER.md) · Firebase: [`CONFIGURAR_FIREBASE.md`](../../firebase/CONFIGURAR_FIREBASE.md) · Estado da Fase 1: [`docs/1. VALIDACAO_FASE1.md`](../../docs/2.%20VALIDACAO_FASE1.md) · Fase 2: [`docs/2. VALIDACAO_FASE2.md`](../../docs/3.%20VALIDACAO_FASE2.md)
+> ✅ **Primeiros passos:** [`docs/GUIA_COMPLETO_DEEKO.md`](../../docs/GUIA_COMPLETO_DEEKO.md) (do zero à app a correr) · resumo da app: [`docs/COMO_CRIAR_E_CORRER.md`](../../docs/COMO_CRIAR_E_CORRER.md) ·
+> Firebase: [`firebase/CONFIGURAR_FIREBASE.md`](../../firebase/CONFIGURAR_FIREBASE.md) · APK: [`docs/GERAR_APK.md`](../../docs/GERAR_APK.md)
 >
-> 🍎 **Login com a Apple (iOS):** [`docs/LOGIN_APPLE.md`](../../docs/4.%20LOGIN_APPLE.md) — instruções para o projecto, a conta Apple Developer e o Firebase
+> 🍎 **Login com a Apple (iOS):** [`docs/4. LOGIN_APPLE.md`](../../docs/4.%20LOGIN_APPLE.md) · **Login social:** [`docs/CONFIGURAR_LOGIN_SOCIAL.md`](../../docs/CONFIGURAR_LOGIN_SOCIAL.md)
 >
-> 🗺️ **Roadmap de implementação** (estado actual, fases e ordem de dependências): [`docs/ROADMAP.md`](../../docs/0.%20ROADMAP.md)
+> 🗺️ **Roadmap** (estado, fases e ordem de dependências): [`docs/0. ROADMAP.md`](../../docs/0.%20ROADMAP.md) · validações por fase: `docs/N. VALIDACAO_FASEn.md`
 
-## O que já está feito
+## Estado
 
-- **Estrutura de projecto completa** seguindo boas práticas (screens /
-  navigation / components / services / context / theme).
-- **Navegação 100% funcional**: introdução → login/registo → app principal
-  com **bottom tab bar** (Início, Actividades, Desafios, Social, Perfil), cada
-  separador com a sua própria stack de ecrãs.
-- **~28 ecrãs** já criados e navegáveis (ver lista abaixo).
-- **Tema num único ficheiro** (`apps/mobile/src/theme/cores.js`) — só duas cores de
-  marca (verde-lima #7CFF07 + preto #191919 + branco), design flat, sem bordas nem sombras exageradas.
-- **Tema claro/escuro** já implementado (`apps/mobile/src/context/ContextoTema.js`) —
-  troca automática consoante o sistema, ou manual no ecrã de Definições
-  (secção "Aparência"), com a preferência guardada em `AsyncStorage`.
-- **Splash screen funcional** (`apps/mobile/src/components/EcraAbertura.js`) — aparece
-  com animação da marca enquanto a sessão é verificada, e fica no mínimo
-  ~1.1s mesmo que a verificação seja instantânea. Funciona já, sem
-  configuração; para eliminar o breve ecrã em branco do sistema antes disto
-  (splash 100% nativo), ver [`docs/CONFIGURAR_SPLASH.md`](../../docs/CONFIGURAR_SPLASH.md).
-- **Camada de serviços da API** (`apps/mobile/src/services/api`) já mapeada 1:1 às rotas
-  reais do `deeko-api` (autenticação, utilizadores, actividades,
-  gamificação, loja, social, pontos, notificações, convites) — pronta a
-  ligar, só falta apontar o `API_URL` para o teu servidor.
-- **Modo demonstração**: no ecrã de login existe um botão "Continuar sem
-  conta (demo)" que permite navegar por toda a app sem teres o backend
-  ligado (os ecrãs usam dados de exemplo em `apps/mobile/src/utils/dadosSimulados.js`).
-  A sessão (demo ou real) fica guardada em `AsyncStorage`, por isso a app
-  não volta ao login sempre que é reaberta.
-- **Actividade em curso em segundo plano**: ao iniciar uma actividade, ela
-  continua a contar tempo e a registar o percurso mesmo que o utilizador
-  mude de separador, saia da app ou (no Android) a app seja fechada — com
-  indicador flutuante na app e notificação persistente do telemóvel a
-  levar de volta à actividade. Ver
-  **[`docs/CONFIGURAR_ACTIVIDADE_SEGUNDO_PLANO.md`](../../docs/CONFIGURAR_ACTIVIDADE_SEGUNDO_PLANO.md)**.
+O código das Fases 1 a 14 do roadmap está **implementado no repositório**, mas **nunca foi compilado nem executado em dispositivo real nem contra os emuladores
+por quem o escreveu**: cada fase tem a sua checklist de validação em `docs/` (começa por [`docs/2. VALIDACAO_FASE1.md`](../../docs/2.%20VALIDACAO_FASE1.md)).
+Espera corrigir pequenos erros no 1.º build.
 
-## Pastas nativas, mapa e marca
+## O que a app tem
 
-As pastas **`apps/mobile/android/` e `apps/mobile/ios/` já estão no repositório** (geradas do template oficial do RN 0.74.5 e configuradas: Firebase,
-permissões, ícones, fontes e splash), mas **ainda nunca foram compiladas** — o 1.º build pode pedir pequenas correcções (ver
-[`docs/VALIDACAO_FASE1.md`](../../docs/2.%20VALIDACAO_FASE1.md)). O Android tem 3 *flavors* (`dev`, `staging`, `prod`) e o iOS escolhe o ambiente
-por `DEEKO_ENV`.
+- **Estrutura de projecto** por responsabilidades: `screens` / `navigation` / `components` / `services` / `context` / `theme` / `utils` / `config`.
+- **Navegação**: introdução → login/registo → app principal com **bottom tab bar** (**Mbanje** — início, **Explorar**, **Pra cima deles** — desafios, **Fezada**, **Perfil**), cada separador com a sua pilha de ecrãs (dezenas de ecrãs).
+- **Tema num único ficheiro** (`src/theme/cores.js`) — vermelho `#FF073A` + preto `#191919` + branco, design flat. Tema **claro/escuro** (`src/context/ContextoTema.js`): automático pelo sistema ou manual em Definições (guardado em `AsyncStorage`).
+- **Autenticação e registo** sobre Firebase Auth: email/palavra-passe, **Google**, **Apple** (iOS), **SMS** e código por **email** (Cloud Function). Perfil no Firestore, **1 conta por NIF**.
+- **Actividades por GPS real** com mapa **MapLibre + OpenFreeMap** (sem chave de API), registo em segundo plano (serviço em primeiro plano no Android + notificação persistente), mapas offline, fila persistente de sincronização.
+- **Pontos, níveis e anti-fraude no servidor** (Cloud Functions): a app nunca credita pontos.
+- **Desafios, conquistas e ranking**, **social** (amigos, perfis públicos, feed, denúncias), **Matangas e eventos** (gratuitos e pagos), **Fezada** (parceiros e recompensas), **subscrição**, **pagamentos Multicaixa**, **notificações** (in-app + push FCM com *deep link*), **pesquisa global**, **convites** e **links de partilha**.
+- **Modo demonstração**: no ecrã de login, «Continuar sem conta (demo)» deixa navegar com dados de exemplo (`src/utils/dadosSimulados.js` e as variantes `*Demo` dos ecrãs), sem backend. Controlado por `MODO_DEMO_ACTIVO` em `src/config/firebase.js` — **põe `false` antes de publicar**.
+- **Splash**: nativo (`react-native-bootsplash`) + animado em JS (`src/components/EcraAbertura.js`). Ver [`docs/CONFIGURAR_SPLASH.md`](../../docs/CONFIGURAR_SPLASH.md).
+- **Actividade em curso em segundo plano**: [`docs/CONFIGURAR_ACTIVIDADE_SEGUNDO_PLANO.md`](../../docs/CONFIGURAR_ACTIVIDADE_SEGUNDO_PLANO.md).
 
-A app usa mapas reais (`apps/mobile/src/components/MapaPercurso.js`) através do **MapLibre + OpenFreeMap** — gratuito, sem chave de API
-([`docs/CONFIGURAR_MAPS.md`](../../docs/CONFIGURAR_MAPS.md)).
+## Pastas nativas, ambientes e marca
 
-Do zero até à app a correr: [`docs/COMO_CRIAR_E_CORRER.md`](../../docs/COMO_CRIAR_E_CORRER.md).
+`android/` e `ios/` já estão no repositório (template oficial do RN 0.74.5, configurado para Firebase, Crashlytics, Google, permissões, ícones, fontes e splash).
+O Android tem 3 *flavors* (`dev`, `staging`, `prod`, com `applicationId` `com.deeko.dev`, `com.deeko.staging`, `com.deeko`); o iOS escolhe o ambiente por `DEEKO_ENV`.
+
+| Ambiente | Pacote Android | Ficheiro Firebase (Android) | Ficheiro Firebase (iOS) |
+|---|---|---|---|
+| `dev` | `com.deeko.dev` | `android/app/src/dev/google-services.json` | `ios/Firebase/dev/GoogleService-Info.plist` |
+| `staging` | `com.deeko.staging` | `android/app/src/staging/google-services.json` | `ios/Firebase/staging/GoogleService-Info.plist` |
+| `prod` | `com.deeko` | `android/app/src/prod/google-services.json` | `ios/Firebase/prod/GoogleService-Info.plist` |
+
+(Há `*.example` em cada pasta. Os `google-services.json` / `GoogleService-Info.plist` modelo na raiz de `android/app/` e `ios/deeko/` têm marcadores `COLOCA-AQUI-…`.)
+
+Os mapas, fontes (Manrope, `src/assets/fonts/LEIA-ME.md`) e a identidade visual estão documentados em [`docs/CONFIGURAR_MAPS.md`](../../docs/CONFIGURAR_MAPS.md) e [`docs/IDENTIDADE_VISUAL.md`](../../docs/IDENTIDADE_VISUAL.md).
 
 ## Como correr
 
-```bash
-npm install --legacy-peer-deps   # (ou `npm run instalar` na raiz do monorepo)
-npm run mobile -- firebase:verificar   # confirma a configuração Firebase de cada ambiente (ver CONFIGURAR_FIREBASE.md)
-npm start                    # Metro
+Requisitos: Node 22, **JDK 17** (compilar o Android), Android Studio com SDK 35 / Build-Tools 35.0.0 / NDK 27.2.12479018, e (iOS) Xcode 15.x.
 
-npm run mobile -- android:dev          # Android: dev | android:staging | android:prod
+```bash
+npm install --legacy-peer-deps          # (ou `npm run instalar` na raiz do monorepo)
+npm run mobile -- firebase:verificar -- dev   # confirma a configuração Firebase do ambiente (ver CONFIGURAR_FIREBASE.md)
+npm start                               # Metro
+
+npm run mobile -- android:dev           # Android: dev | android:staging | android:prod
 cd ios && bundle exec pod install && cd .. && npm run mobile -- ios:dev     # iOS (macOS)
 ```
 
-Testes: `npm test` (app) · `npm run test:functions` · `npm run test:regras` (emulador do Firestore, precisa de Java) · `npm run lint`.
+Testes: `npm test` (app) · `npm run test:functions` · `npm run test:regras` (emulador do Firestore, precisa de JDK 21+) · `npm run lint` (da raiz).
 
-> Em Android emulator, `localhost` não chega à tua máquina — usa
-> `10.0.2.2` (já configurado por omissão em `apps/mobile/src/services/api/cliente.js`).
-
-### Fonte
-
-A fonte é a **Manrope** (5 pesos em `apps/mobile/src/assets/fonts`), já ligada no Android e no iOS — ver `apps/mobile/src/assets/fonts/LEIA-ME.md`.
+> Sem o Firebase configurado a app **compila mas o login não funciona** (e o Android nem compila sem o `google-services.json` do flavor).
+> Em emulador Android, a tua máquina é `10.0.2.2` (já configurado em `EMULADORES.HOST`, `src/config/firebase.js`).
+> O ficheiro `.env` desta pasta (`API_URL=…`) é **legado** da antiga API REST e nenhum código o lê.
 
 ### Dados e backend
 
-O backend é o **Firebase**. Hoje só a conta e o perfil estão ligados; os restantes módulos (actividades, pontos, desafios,
-social, clubes, eventos, loja, subscrição) usam dados de exemplo (`apps/mobile/src/utils/dadosSimulados.js`) ou armazenamento local, e vão
-sendo migrados fase a fase — **a ordem está em [`docs/ROADMAP.md`](../../docs/0.%20ROADMAP.md)**. `apps/mobile/src/services/api/*` é o contrato REST antigo
-(`deeko-api`): serve de especificação funcional do que reimplementar no Firebase (Anexo A do roadmap) e será removido no fim.
-O `cliente.js` envia o ID token do Firebase aos pedidos que ainda o usem.
-
-### Firebase (autenticação, registo e perfil)
-
-`ContextoAutenticacao` usa Firebase Auth (email/palavra passe, Google e SMS) e
-guarda o perfil no Firestore. **Passo a passo completo em
-[`CONFIGURAR_FIREBASE.md`](../../firebase/CONFIGURAR_FIREBASE.md)** — sem esses passos a app
-compila mas o login não funciona.
+O backend é o **Firebase**; as regras de segurança e as Functions estão em `firebase/`. Com sessão real, os módulos leem e escrevem no Firestore / chamam as Functions
+(`src/services/firebase/`); o **modo demo** usa dados de exemplo. Só o servidor credita pontos, valida actividades e processa pagamentos.
+O cliente REST antigo (`services/api/`, `deeko-api`) **já foi removido**. A ordem de trabalho e o estado de cada módulo estão no [roadmap](../../docs/0.%20ROADMAP.md).
 
 ```
-apps/mobile/src/config/ambientes.js       # dev / staging / prod: projectId, Web client ID, App Check, telemetria
-apps/mobile/src/config/firebase.js        # canais de verificação, região das Functions, emuladores
-apps/mobile/src/services/firebase/        # inicializacao, autenticacao, verificacao, perfil, appCheck, telemetria, erros
-firebase/firestore.rules / firebase/storage.rules  # regras de segurança (npm run firebase:regras:<ambiente>)
-firebase/functions/                    # Cloud Functions: verificação de email por código
+apps/mobile/src/config/ambientes.js       # dev / staging / prod: projectId, Web client ID, domínio dos links, App Check, telemetria
+apps/mobile/src/config/firebase.js        # canais de verificação, região das Functions, modo demo, emuladores
+apps/mobile/src/services/firebase/        # inicializacao, autenticacao, verificacao, perfil, appCheck, telemetria, actividades, pontos, social, pagamentos, ...
+firebase/firestore.rules  # regras de segurança (npm run firebase -- deploy:regras:<ambiente>)
+firebase/functions/                       # Cloud Functions
 ```
 
 ## Estrutura de pastas
 
 ```
 apps/mobile/src/
-  theme/          # 🎨 cores.js (ÚNICO ficheiro a editar para rebrand), tipografia.js, espacamento.js
-  context/        # ContextoAutenticacao (sessão Firebase, login/registo/logout, modo demo)
-                  # ContextoTema (tema claro/escuro, hook useTema())
-  navigation/     # NavegadorRaiz, NavegadorAutenticacao, NavegadorAbasPrincipal (bottom tabs) + 1 stack por separador
-  screens/        # Autenticacao, Inicio, Actividades, Desafios, Social, Loja, Perfil, Notificacoes
-  components/     # Botao, Cartao, Avatar, BarraProgresso, Cabecalho, Icone, ItemLista, Selo, CampoTexto...
-  services/api/   # 1 ficheiro por módulo da API (axios), já mapeado às rotas reais
-  services/firebase/ # Auth + Firestore + Functions (autenticação, registo, perfil)
-  utils/          # dadosSimulados.js — dados de exemplo usados enquanto a API não está ligada
+  config/         # ambientes.js (por ambiente), firebase.js (opções), subscricao, publicidade
+  theme/          # cores.js (ÚNICO ficheiro a editar para rebrand), tipografia.js, espacamento.js; marca.gerada.js é gerado
+  context/        # Autenticacao, Tema, Actividades, ActividadeEmCurso, Publicacoes, Notificacoes, Subscricao
+  navigation/     # NavegadorRaiz, NavegadorAutenticacao, NavegadorAbasPrincipal (bottom tabs) + 1 pilha por separador
+  screens/        # Autenticacao, Inicio, Actividades, Desafios, Explorar (social/comunidade), Fezada, Perfil, Notificacoes, Pesquisa, Subscricao (pastas)
+  components/     # Botao, Cartao, Avatar, BarraProgresso, Cabecalho, Icone, ItemLista, Selo, CampoTexto, MapaPercurso...
+  services/       # firebase/ (Auth, Firestore, Functions...), actividades/ (fila, sincronização), social/, ligacoes, partilha, notificações
+  utils/          # lógica pura e hooks (pontos, níveis, formatos...); dadosSimulados.js só para o modo demo
+  assets/         # fontes, imagens, bootsplash
 ```
 
-## Ecrãs incluídos
+## Ecrãs (por separador)
 
-- **Autenticação**: Introdução, Login, Registo, Recuperar senha
-- **Início**: dashboard com pontos/nível, resumo da semana, desafios activos, actividades recentes
-- **Actividades**: lista + filtros, iniciar actividade, registo em directo com **mapa (MapLibre + OpenFreeMap)** (cronómetro, distância real por GPS), resumo, detalhe (com mapa do percurso)
-- **Desafios**: lista, detalhe, conquistas, níveis, ranking
-- **Social**: feed de amigos, lista de amigos, pedidos de amizade, perfil público, convidar amigos, ranking
-- **Loja**: lista de recompensas, detalhe da recompensa, meus resgates
-- **Perfil**: perfil, editar perfil, definições (inclui o interruptor de tema claro/escuro), histórico de pontos, sessões activas
-- **Matanga e eventos** (Fase 9): descobrir/criar/editar Matangas, convites e pedidos de entrada, Kamones e papéis, código de convite, eventos gratuitos com vagas, inscrições (com ou sem aprovação), check-in por localização ou código e pontos de participação
-- **Notificações**: lista em tempo real (Firestore), contador de não lidas, push (FCM) com *deep link* e preferências por tipo (Fase 8)
+- **Autenticação**: Introdução, Login, Registo (com verificação por SMS/email), Recuperar senha, actividade principal e objectivo.
+- **Mbanje** (início): dashboard com pontos/nível, resumo da semana, desafios activos, feed e actividades recentes.
+- **Explorar**: iniciar actividade com **mapa em directo**, resumo, detalhe, amigos, pedidos, Matangas/clubes e eventos (criar, inscrever, check-in, pagar), ranking, convidar.
+- **Pra cima deles** (desafios): lista, detalhe, conquistas e níveis.
+- **Fezada**: parceiros, loja de recompensas, carteira de pontos, resgates.
+- **Perfil**: perfil, editar, definições (tema, privacidade, exportar dados), histórico de pontos, sessões activas, guardadas, bloqueados, alterar senha.
+- **Notificações**, **Pesquisa global** e **Subscrição** (planos, pagamento, estado).
 
 ## Próximos passos
 
-Ver **[`docs/ROADMAP.md`](../../docs/0.%20ROADMAP.md)**: a Fase 1 (plataforma) está implementada e à espera de validação em dispositivo
-([`docs/VALIDACAO_FASE1.md`](../../docs/2.%20VALIDACAO_FASE1.md)); segue-se a Fase 2 (perfil e identidade) e, no caminho crítico,
-as Fases 3 (actividades) e 4 (pontos validados no servidor).
+Ver o [roadmap](../../docs/0.%20ROADMAP.md): validar as fases 1–14 em dispositivo/emuladores (checklists em `docs/`), contratar o fornecedor real de pagamentos (T1) e a Fase 15 (endurecimento e lançamento).
+Limpeza pendente (não é documentação): a dependência `axios` deste `package.json` **não é usada** em `src/` e as linhas `API_URL` dos `.env` são legado.

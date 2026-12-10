@@ -3,6 +3,7 @@ const { HttpsError } = require('firebase-functions/v2/https');
 const { distanciaEntrePontos } = require('../pontuacao/geo');
 const { TIPO_TRANSACCAO } = require('../pontuacao/regras');
 const M = require('./modelo');
+const C = require('../cloudinary/modelo');
 
 /**
  * Eventos - Fase 9 (gratuitos) e Fase 13 (pagos). Num evento PAGO a inscrição NÃO se faz aqui: faz-se pelo motor de pagamentos
@@ -29,7 +30,7 @@ const M = require('./modelo');
  *      ORGANIZADOR  o organizador marca a pessoa à mão.
  *
  * Dependências injectadas: db, servicoPontos (lerRegras, lerParaMovimento, escreverMovimento), agora, aleatorio, bucket,
- * haBloqueio, permitirHttp, log.
+ * haBloqueio, cloudName (valida o URL do banner), log.
  */
 const refEvento = (db, id) => db.doc(`eventos/${id}`);
 const refInscrito = (db, id, uid) => db.doc(`eventos/${id}/inscritos/${uid}`);
@@ -38,15 +39,14 @@ const refFinanceiro = (db, id) => db.doc(`eventos/${id}/segredos/financeiro`);
 const refKamone = (db, matangaId, uid) => db.doc(`matangas/${matangaId}/kamones/${uid}`);
 const n = v => (Number.isFinite(v) ? v : 0);
 
-function criarServicoEventos({ db, servicoPontos, agora = Date.now, aleatorio = Math.random, bucket = null, haBloqueio = async () => false, permitirHttp = false, log = console, pagamentos = null }) {
+function criarServicoEventos({ db, servicoPontos, agora = Date.now, aleatorio = Math.random, bucket = null, haBloqueio = async () => false, cloudName = '', log = console, pagamentos = null }) {
   const instante = () => new Date(agora());
   const idDoCriador = (uid, id) => typeof id === 'string' && id.startsWith(`${uid}-`) && /^[A-Za-z0-9_-]{8,120}$/.test(id);
 
   function bannerValido(url, id) {
     const u = M.urlOuNulo(url, 'bannerUrl');
     if (u == null) return null;
-    const origemOk = /^https:\/\/(firebasestorage\.googleapis\.com\/v0\/b\/[^/]+|storage\.googleapis\.com\/[^/]+)/.test(u) || (permitirHttp && /^https?:\/\/(127\.0\.0\.1|localhost|10\.0\.2\.2)/.test(u));
-    if (!origemOk || !u.includes(`/o/eventos%2F${encodeURIComponent(id)}%2F`)) throw new HttpsError('invalid-argument', 'bannerUrl: tem de ser uma imagem deste evento.');
+    if (!C.urlNoPrefixo(u, { cloudName, recurso: 'image', prefixo: `eventos/${id}/banner_` })) throw new HttpsError('invalid-argument', 'bannerUrl: tem de ser uma imagem deste evento.');
     return u;
   }
 

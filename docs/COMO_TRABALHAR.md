@@ -25,7 +25,7 @@
 Edita `packages/marca/marca.json` → `npm run marca:gerar` → (se mudou o logótipo/cores das imagens) `npm run identidade:gerar`.
 
 ## Ambientes
-`dev` · `staging` · `prod` (um projecto Firebase cada; ver `firebase/CONFIGURAR_FIREBASE.md`). Segredos só em GitHub *Environments* / Secret Manager — nunca no repositório.
+`dev` · `staging` · `prod` (um projecto Firebase cada; ver `firebase/CONFIGURAR_FIREBASE.md` e, para pôr tudo a correr de raiz, `docs/GUIA_COMPLETO_DEEKO.md`). Segredos só em GitHub *Environments* / Secret Manager — nunca no repositório.
 `google-services.json` e `GoogleService-Info.plist` reais podem ser versionados (não são segredos); chaves de assinatura, `.env.*` e contas de serviço **nunca**.
 
 ## Releases por parte (tags independentes)

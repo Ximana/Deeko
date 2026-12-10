@@ -1,7 +1,6 @@
 import { collection, doc, limit, onSnapshot, orderBy, query, where } from '@react-native-firebase/firestore';
-import { httpsCallable } from '@react-native-firebase/functions';
-import { putFile, ref } from '@react-native-firebase/storage';
-import { armazenamento, bd, funcoes } from './inicializacao';
+import { bd, chamavel } from './inicializacao';
+import { TIPO_MIDIA, enviarMidia } from './midia';
 import { codigoDoErro, criarErro } from './erros';
 import { comLimite } from './limite';
 import { normalizarPagamento, normalizarSubscricao } from '../../utils/subscricao';
@@ -13,7 +12,7 @@ import { normalizarPagamento, normalizarSubscricao } from '../../utils/subscrica
  *
  *   pagamentos/{uid}-{pedidoId}                       estado (PENDENTE|PAGO|RECUSADO|EXPIRADO|CANCELADO), valor, método, referência/transferência...
  *   utilizadores/{uid}/subscricao/actual              plano, estado (ACTIVA|EXPIRADA|CANCELADA) e fim (só o servidor escreve: motor de pagamentos, job de expiração, equipa)
- *   Storage: comprovativos/{pagamentoId}/comprovativo_<ts>.jpg   comprovativo de transferência (o dono cria; só a equipa lê)
+ *   Cloudinary (privado): comprovativos/{pagamentoId}/comprovativo_<ts>.jpg   comprovativo de transferência (o dono cria; só a equipa lê, por URL temporário)
  *
  * NUNCA se guardam dados bancários do cliente: só o telemóvel Express, que o servidor apaga com a conta.
  */
@@ -102,7 +101,7 @@ const CODIGOS_DO_SERVIDOR = [
 
 async function chamar(nome, dados) {
   try {
-    const r = await httpsCallable(funcoes(), nome)(dados);
+    const r = await chamavel(nome)(dados);
     return r.data;
   } catch (erro) {
     if (CODIGOS_DO_SERVIDOR.includes(codigoDoErro(erro)) && erro.message && !/^(UNAVAILABLE|unavailable)/.test(erro.message)) {
@@ -131,13 +130,13 @@ export const pedirReembolsoServidor = ({ pagamentoId, motivo }) => chamar('pedir
 export const nomeNovoComprovativo = (agora = Date.now()) => `comprovativo_${agora}.jpg`;
 
 /**
- * Envia a foto do comprovativo para `comprovativos/{pagamentoId}/` e devolve o nome do ficheiro (que se passa a
- * `enviarComprovativoServidor`). As regras só deixam o dono criar, enquanto a transferência está por pagar.
+ * Envia a foto do comprovativo (ficheiro PRIVADO no Cloudinary) para `comprovativos/{pagamentoId}/` e devolve o nome do ficheiro (que se passa a
+ * `enviarComprovativoServidor`). O servidor só assina o envio ao dono, enquanto a transferência está por pagar.
  */
 export async function enviarFicheiroComprovativo(pagamentoId, uriLocal) {
   const nome = nomeNovoComprovativo();
-  const destino = ref(armazenamento(), `comprovativos/${pagamentoId}/${nome}`);
-  const tarefa = putFile(destino, uriLocal, { contentType: TIPO_COMPROVATIVO });
-  await comLimite(tarefa, LIMITE_ENVIO_MS, () => tarefa.cancel?.());
+  await enviarMidia({
+    tipo: TIPO_MIDIA.COMPROVATIVO, alvoId: pagamentoId, nome, uriLocal, contentType: TIPO_COMPROVATIVO, limiteEnvioMs: LIMITE_ENVIO_MS,
+  });
   return nome;
 }

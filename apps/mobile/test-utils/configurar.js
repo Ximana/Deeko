@@ -5,7 +5,13 @@ jest.mock('@react-native-firebase/app', () => require('./firebaseFalso').app);
 jest.mock('@react-native-firebase/auth', () => require('./firebaseFalso').auth);
 jest.mock('@react-native-firebase/firestore', () => require('./firebaseFalso').firestore);
 jest.mock('@react-native-firebase/functions', () => require('./firebaseFalso').functions);
-jest.mock('@react-native-firebase/storage', () => require('./firebaseFalso').storage);
+// Envio de ficheiros para o Cloudinary: `fetch` falso (ver firebaseFalso.js).
+// O FormData do React Native guarda as partes em `_parts` (aceita `{ uri, type, name }`); o do Node não.
+global.FormData = class FormDataFalso {
+  constructor() { this._parts = []; }
+  append(chave, valor) { this._parts.push([chave, valor]); }
+};
+global.fetch = (...args) => require('./firebaseFalso').fetchFalso(...args);
 jest.mock('@react-native-firebase/messaging', () => require('./firebaseFalso').messaging);
 jest.mock('@react-native-firebase/installations', () => require('./firebaseFalso').installations);
 jest.mock('@react-native-firebase/analytics', () => require('./firebaseFalso').analytics);

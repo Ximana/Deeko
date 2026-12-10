@@ -61,6 +61,7 @@ export default function FolhaComentarios({
   const [texto, setTexto] = useState('');
   const [tecladoVisivel, setTecladoVisivel] = useState(false);
   const listaRef = useRef(null);
+  const inputRef = useRef(null);
   const [aEnviar, setAEnviar] = useState(false);
   const [alvoDenuncia, setAlvoDenuncia] = useState(null);
   const deveRolarParaFim = useRef(false);
@@ -78,18 +79,24 @@ export default function FolhaComentarios({
 
   const podeEnviar = texto.trim().length > 0 && !aEnviar;
 
+  const aEnviarRef = useRef(false);
   const enviar = async () => {
     const limpo = texto.trim();
-    if (!limpo || aEnviar) return;
+    if (!limpo || aEnviar || aEnviarRef.current) return;
+    aEnviarRef.current = true;
+    // Mantém o teclado aberto para quem quer deixar mais dicas seguidas (o campo continua focado).
+    const manterTeclado = tecladoVisivel;
     deveRolarParaFim.current = true;
     setAEnviar(true);
     try {
       await onEnviar?.(limpo);
       setTexto('');
+      if (manterTeclado) inputRef.current?.focus();
     } catch (e) {
       deveRolarParaFim.current = false;
       Alert.alert('Não foi possível enviar a dica', mensagemDoErro(e));
     } finally {
+      aEnviarRef.current = false;
       setAEnviar(false);
     }
   };
@@ -129,8 +136,10 @@ export default function FolhaComentarios({
   );
 
   return (
-    <Modal visible={visivel} transparent animationType="fade" onRequestClose={onFechar}>
-      <KeyboardAvoidingView style={styles.raiz} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    // `statusBarTranslucent`: o Android deixa de redimensionar a janela por conta própria quando o teclado abre (era isso que
+    // baralhava o layout e fazia o 1.º toque em "enviar" só fechar o teclado). O KeyboardAvoidingView levanta a folha.
+    <Modal visible={visivel} transparent statusBarTranslucent animationType="fade" onRequestClose={onFechar}>
+      <KeyboardAvoidingView style={[styles.raiz, { paddingTop: insets.top + espacamento.sm }]} behavior="padding">
         <Pressable style={styles.fundo} onPress={onFechar} accessibilityLabel="Fechar dicas" />
 
         <View style={styles.folha}>
@@ -184,6 +193,7 @@ export default function FolhaComentarios({
           <View style={[styles.campo, { paddingBottom: tecladoVisivel ? espacamento.sm : insets.bottom + espacamento.sm }]}>
             <Avatar uri={utilizador?.avatarUrl} nome={utilizador?.nome} size={32} />
             <TextInput
+              ref={inputRef}
               value={texto}
               onChangeText={setTexto}
               placeholder="Mete uma dica..."
@@ -194,9 +204,16 @@ export default function FolhaComentarios({
               accessibilityLabel="Escrever dica"
             />
             <Pressable
+              // Envia logo ao tocar (onPressIn), sem esperar pela libertação do dedo: se o teclado mexer no layout entre o
+              // toque e a libertação, o envio não se perde. `onPress` fica para o leitor de ecrã (TalkBack); o ref impede
+              // o envio duplo.
+              onPressIn={enviar}
               onPress={enviar}
               disabled={!podeEnviar}
               hitSlop={6}
+              // No Android, um Pressable "focável" tira o foco ao campo de texto ao ser tocado: o teclado fechava e o
+              // toque era gasto nisso (era preciso tocar outra vez). Sem foco próprio, o 1.º toque envia logo.
+              focusable={false}
               style={[styles.botaoEnviar, podeEnviar && styles.botaoEnviarActivo]}
               accessibilityRole="button"
               accessibilityLabel="Enviar dica"

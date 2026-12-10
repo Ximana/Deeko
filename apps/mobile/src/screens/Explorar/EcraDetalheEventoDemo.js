@@ -2,7 +2,7 @@ import React, { useState, useCallback, useMemo } from 'react';
 import { View, StyleSheet, ScrollView, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import {
-  Texto as Text, Cabecalho, Cartao, Botao, Icone, LogoMarca, Selo, BarraProgresso, VistaFade, BannerEvento,
+  Texto as Text, Cabecalho, Cartao, Botao, Icone, Selo, BarraProgresso, VistaFade, BannerEvento,
   MapaPercurso, SeccaoRecolhivel, Avatar,
 } from '../../components';
 import { espacamento, tipografia, raio } from '../../theme';
@@ -129,8 +129,7 @@ export default function EcraDetalheEventoDemo({ navigation, route }) {
           {patrocinador ? (
             <View style={styles.patrocinio} accessibilityLabel={`Patrocinado por ${patrocinador.nome}`}>
               <Text style={[tipografia.caption, { color: cores.textSecondary }]}>Patrocinado por</Text>
-              <LogoMarca marca={patrocinador} size={28} style={{ marginHorizontal: espacamento.sm }} />
-              <Text style={tipografia.subtitle}>{patrocinador.nome}</Text>
+              <Text style={[tipografia.subtitle, { marginLeft: espacamento.sm }]}>{patrocinador.nome}</Text>
             </View>
           ) : null}
         </VistaFade>

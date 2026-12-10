@@ -1,6 +1,6 @@
 {
   "$comentario": "GERADO por packages/contratos/gerar.js - não editar à mão. Lista as callables das Cloud Functions e quem as chama (a API entre servidor e clientes).",
-  "total": 95,
+  "total": 98,
   "callables": {
     "adminAjustarPontos": {
       "mobile": false,
@@ -170,7 +170,15 @@
       "mobile": false,
       "backoffice": true
     },
+    "apagarMidia": {
+      "mobile": true,
+      "backoffice": false
+    },
     "aplicarCodigoConvite": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "assinarUploadMidia": {
       "mobile": true,
       "backoffice": false
     },
@@ -207,10 +215,14 @@
       "backoffice": false
     },
     "confirmarCodigoEmail": {
-      "mobile": true,
+      "mobile": false,
       "backoffice": false
     },
     "confirmarPresencaEvento": {
+      "mobile": true,
+      "backoffice": false
+    },
+    "confirmarUploadMidia": {
       "mobile": true,
       "backoffice": false
     },
@@ -271,7 +283,7 @@
       "backoffice": false
     },
     "enviarCodigoEmail": {
-      "mobile": true,
+      "mobile": false,
       "backoffice": false
     },
     "enviarComprovativoPagamento": {
@@ -287,7 +299,7 @@
       "backoffice": false
     },
     "marcarEmailVerificado": {
-      "mobile": true,
+      "mobile": false,
       "backoffice": false
     },
     "marcarPresencaEvento": {

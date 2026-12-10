@@ -22,10 +22,12 @@ const padraoQuadrados = require('../assets/images/padrao-quadrados-login.png');
 const TAMANHO_PADRAO = 66;
 // Espaço entre a barra de estado e o topo do padrão (0 = colado ao topo).
 const ESPACO_TOPO = 0;
-// O ficheiro do logótipo tem ~6dp de "ar" em cima e em baixo dentro da sua
-// caixa (ver PROPORCAO_LOGO em MarcaApp.js); esta margem negativa anula-o,
-// para o logótipo + botão "Subscrição" caberem dentro da altura do padrão.
-const AR_DO_LOGO = 6;
+// O ficheiro do logótipo é um recorte justo (SEM margem transparente: o desenho
+// toca nos quatro lados da imagem). Por isso NÃO se pode usar margem negativa
+// para "ganhar" espaço - era isso que cortava o topo do logótipo. Para o logótipo
+// + botão "Subscrição" caberem na altura do padrão, reduz-se o tamanho de ambos.
+const LARGURA_LOGO = 100; // altura resultante ≈ 37dp
+const AR_DO_LOGO = 0;
 // Espaço entre o fundo do cabeçalho e o elemento seguinte, em TODOS os ecrãs
 // (0 = colado). Os ecrãs já não têm margem própria por baixo do cabeçalho.
 const ESPACO_ABAIXO = 0;
@@ -44,7 +46,7 @@ export default function CabecalhoMarca({ navigation, accaoDireita = null }) {
     <View style={[styles.topo, { paddingTop: insets.top + ESPACO_TOPO }]}>
       <View style={styles.topoRow}>
         <View style={styles.marcaBloco}>
-          <MarcaApp width={116} style={styles.marca} />
+          <MarcaApp width={LARGURA_LOGO} style={styles.marca} />
           {/* Abre a subscrição: planos, pagamento e estado
               (ver screens/Subscricao/EcraSubscricao.js). */}
           <Pressable
@@ -72,15 +74,16 @@ const criarEstilos = (cores) => StyleSheet.create({
   topoRow: { flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between', height: TAMANHO_PADRAO },
   marcaBloco: { alignItems: 'flex-start', justifyContent: 'center' },
   marca: { alignItems: 'flex-start', justifyContent: 'flex-start', marginVertical: -AR_DO_LOGO },
+  // Botão compacto (antes: fonte 12, padding 12x5 e borda 1.5).
   subscricaoBotao: {
     marginTop: espacamento.xs,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: cores.primaryText,
     borderRadius: raio.full,
-    paddingHorizontal: espacamento.md,
-    paddingVertical: 5,
+    paddingHorizontal: espacamento.sm,
+    paddingVertical: 2,
   },
-  subscricaoTexto: { color: cores.primaryText, fontFamily: tipografia.fontFamily.bold, textTransform: 'uppercase', letterSpacing: 0.3 },
+  subscricaoTexto: { color: cores.primaryText, fontFamily: tipografia.fontFamily.bold, fontSize: 10, lineHeight: 14, textTransform: 'uppercase', letterSpacing: 0.3 },
   padrao: { width: TAMANHO_PADRAO, height: TAMANHO_PADRAO },
   accaoDireita: { position: 'absolute', right: TAMANHO_PADRAO + espacamento.sm, bottom: espacamento.md },
 });

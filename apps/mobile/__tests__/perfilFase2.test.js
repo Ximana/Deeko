@@ -129,20 +129,21 @@ describe('campos editáveis e preferências (serviço de perfil)', () => {
 });
 
 // ------------------------------------------------------------------- Storage
-describe('foto de perfil (Storage)', () => {
+describe('foto de perfil (Cloudinary)', () => {
   const URI = 'file:///cache/recorte.jpg';
 
-  it('o nome do ficheiro segue o padrão exigido pelas regras', () => {
+  it('o nome do ficheiro segue o padrão exigido pelo servidor', () => {
     expect(nomeNovoAvatar(1730000000000)).toMatch(/^avatar_[0-9]{10,16}\.jpg$/);
     expect(nomeNovoAvatar()).toMatch(/^avatar_[0-9]{10,16}\.jpg$/);
   });
 
-  it('envia para avatares/{uid}/ como JPEG, com cache longa, e devolve o URL', async () => {
+  it('envia para avatares/{uid}/ como JPEG, assinado e sem substituir ficheiros, e devolve o URL do Cloudinary', async () => {
     const { url, caminho } = await enviarAvatar('uid1', URI);
     expect(caminho).toMatch(/^avatares\/uid1\/avatar_\d+\.jpg$/);
-    expect(url).toMatch(/^https:\/\//);
+    expect(url).toBe(`https://res.cloudinary.com/fake/image/upload/v1/${caminho}`);
     expect(fb.estado.ficheiros.get(caminho)).toMatchObject({ uri: URI, meta: { contentType: 'image/jpeg' } });
-    expect(fb.estado.ficheiros.get(caminho).meta.cacheControl).toMatch(/max-age/);
+    expect(fb.estado.ficheiros.get(caminho).meta.campos).toMatchObject({ overwrite: 'false', signature: 's', api_key: 'k' });
+    expect(fb.estado.chamadas.map(c => c[0])).toEqual(['assinarUploadMidia', 'confirmarUploadMidia']);
   });
 
   it('substituirAvatar: grava o URL e apaga as fotos anteriores (só as do próprio utilizador)', async () => {
@@ -173,18 +174,30 @@ describe('foto de perfil (Storage)', () => {
     expect(fb.estado.ficheiros.size).toBe(1);
   });
 
-  it('erro do Storage (ex.: regras recusam o ficheiro) não grava nada no perfil', async () => {
-    fb.estado.storageFalha = 'storage/unauthorized';
+  it('o servidor recusa assinar o envio: não grava nada no perfil e mostra o motivo', async () => {
+    fb.estado.midiaFalha = 'functions/permission-denied';
     const gravar = jest.fn();
-    await expect(substituirAvatar({ uid: 'uid1', uriLocal: URI, gravar })).rejects.toMatchObject({ code: 'storage/unauthorized' });
+    const erro = await substituirAvatar({ uid: 'uid1', uriLocal: URI, gravar }).catch(e => e);
+    expect(erro.code).toBe('app/servidor');
+    expect(descreverErro(erro).mensagem).toMatch(/permissão/);
     expect(gravar).not.toHaveBeenCalled();
-    expect(descreverErro({ code: 'storage/unauthorized' }).mensagem).toMatch(/2 MB/);
+    expect(fb.estado.ficheiros.size).toBe(0);
+  });
+
+  it('o Cloudinary recusa o ficheiro (grande demais / assinatura inválida): erros claros, nada gravado', async () => {
+    const gravar = jest.fn();
+    fb.estado.midiaEnvioHttp = 413;
+    await expect(substituirAvatar({ uid: 'uid1', uriLocal: URI, gravar })).rejects.toMatchObject({ code: 'midia/grande' });
+    fb.estado.midiaEnvioHttp = 401;
+    await expect(substituirAvatar({ uid: 'uid1', uriLocal: URI, gravar })).rejects.toMatchObject({ code: 'midia/permissao' });
+    expect(gravar).not.toHaveBeenCalled();
+    expect(descreverErro({ code: 'midia/grande' }).mensagem).toMatch(/demasiado grande/);
   });
 
   it('sem rede o envio é cancelado ao fim do tempo (não fica a rodar para sempre)', async () => {
     jest.useFakeTimers();
     try {
-      fb.estado.storagePendurado = true;
+      fb.estado.midiaPendurada = true;
       const promessa = enviarAvatar('uid1', URI);
       const verificado = expect(promessa).rejects.toMatchObject({ code: 'firestore/unavailable' });
       await jest.advanceTimersByTimeAsync(61000);

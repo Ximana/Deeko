@@ -18,7 +18,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Guardar a imagem de resumo da actividade na galeria (camera-roll) em Android 9 ou inferior. -->
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" tools:replace="android:maxSdkVersion" />
 
     <application
       android:name=".MainApplication"
@@ -33,8 +33,8 @@
            um canal genérico. O canal `novidades` é criado em src/services/notificacoesCanais.js; o servidor indica
            o canal de cada tipo (functions/notificacoes/catalogo.js). -->
       <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification" />
-      <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notificacao_cor" />
-      <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="novidades" />
+      <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notificacao_cor" tools:replace="android:resource" />
+      <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="novidades" tools:replace="android:value" />
 
       <activity
         android:name=".MainActivity"

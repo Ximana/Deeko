@@ -120,8 +120,8 @@ function paginaHtml({ cartao, dominio, urlCanonico, codigo = null, caminhoApp = 
 <meta name="twitter:description" content="${esc(cartao.descricao)}">
 <meta name="twitter:image" content="${esc(imagem)}">
 <style>
-:root{color-scheme:light dark;--fundo:#fff;--texto:#191919;--suave:#5c5f66;--cartao:#f5f5f5;--primaria:${marca.cores.verde.toLowerCase()};--sobre:${marca.cores.preto.toLowerCase()};--acento:${marca.cores.verde600.toLowerCase()}}
-@media (prefers-color-scheme:dark){:root{--fundo:#191919;--texto:#f2f2f2;--suave:#a8a8a8;--cartao:#252525;--acento:${marca.cores.verde.toLowerCase()}}}
+:root{color-scheme:light dark;--fundo:#fff;--texto:#191919;--suave:#5c5f66;--cartao:#f5f5f5;--primaria:${marca.cores.primaria.toLowerCase()};--sobre:${marca.cores.sobrePrimaria.toLowerCase()};--acento:${marca.cores.primaria600.toLowerCase()}}
+@media (prefers-color-scheme:dark){:root{--fundo:#191919;--texto:#f2f2f2;--suave:#a8a8a8;--cartao:#252525;--acento:${marca.cores.primaria300.toLowerCase()}}}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto);display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
 main{max-width:420px;width:100%;text-align:center}
 img.capa{width:100%;border-radius:16px;margin-bottom:20px;object-fit:cover;max-height:240px}

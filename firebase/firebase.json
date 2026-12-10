@@ -3,9 +3,6 @@
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
-  "storage": {
-    "rules": "storage.rules"
-  },
   "hosting": {
     "target": "partilha",
     "public": "../apps/landing/out",
@@ -135,14 +132,14 @@
     "functions": {
       "port": 5001
     },
+    "pubsub": {
+      "port": 8085
+    },
     "ui": {
       "enabled": true,
       "port": 4000
     },
     "singleProjectMode": true,
-    "storage": {
-      "port": 9199
-    },
     "hosting": {
       "port": 5000
     }

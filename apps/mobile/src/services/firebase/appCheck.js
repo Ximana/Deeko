@@ -3,8 +3,7 @@ import {
   initializeAppCheck,
   ReactNativeFirebaseAppCheckProvider,
 } from '@react-native-firebase/app-check';
-import { emuladoresActivos } from '../../config/firebase';
-import { ambienteActual } from './inicializacao';
+import { ambienteActual, emuladoresActivos } from './inicializacao';
 import { registarErro } from './telemetria';
 
 /**

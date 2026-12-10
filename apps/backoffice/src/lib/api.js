@@ -2,12 +2,15 @@
 import { httpsCallable } from 'firebase/functions';
 import { firebase } from './firebase';
 import { traduzirErro } from './erros';
+import { FUNCOES_ACTIVAS } from './ambientes';
 
 /**
  * Chamadas às Cloud Functions de administração (functions/admin/). É por aqui que TODA a escrita
  * passa: o servidor valida, escreve e audita. O painel nunca escreve no Firestore.
  */
 async function chamar(nome, dados = {}, opcoes = undefined) {
+  // Plano gratuito (NEXT_PUBLIC_BACKEND_MODO=spark): não há Functions publicadas. Falha logo com uma mensagem clara.
+  if (!FUNCOES_ACTIVAS) throw traduzirErro({ code: 'functions/funcoes-desligadas' });
   try {
     const r = await httpsCallable(firebase().funcoes, nome, opcoes)(dados);
     return r.data;

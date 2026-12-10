@@ -24,14 +24,16 @@ const M = require('./modelo');
  *   - Perfil privado (`perfilPublico === false`): tudo o que publica fica só para amigos.
  *   - Só se partilha (repostagem) uma publicação PUBLICA de outra pessoa, e uma só vez.
  *
- * Dependências injectadas: db, bucket (Storage; `deleteFiles`), agora, haBloqueio, log.
+ * Dependências injectadas: db, bucket (ficheiros no Cloudinary; `deleteFiles({ prefix })`), cloudName (valida os URLs da mídia), agora, haBloqueio, log.
  */
+const C = require('../cloudinary/modelo');
+
 const MAX_IDADE_PUBLICACAO_MS = 7 * 24 * 3600 * 1000;
 const MAX_DICAS_POR_DIA = 30;
 
 const n = v => (Number.isFinite(v) ? v : 0);
 
-function criarServicoPublicacoes({ db, bucket = null, agora = Date.now, haBloqueio = async () => false, permitirHttp = false, log = console }) {
+function criarServicoPublicacoes({ db, bucket = null, cloudName = '', agora = Date.now, haBloqueio = async () => false, log = console }) {
   const refPub = id => db.doc(`publicacoes/${id}`);
   const refPerfil = uid => db.doc(`perfisPublicos/${uid}`);
   const refItem = (uid, pubId) => db.doc(`feeds/${uid}/itens/${pubId}`);
@@ -54,8 +56,12 @@ function criarServicoPublicacoes({ db, bucket = null, agora = Date.now, haBloque
       if (typeof m.caminho !== 'string' || !m.caminho.startsWith(prefixo) || m.caminho.slice(prefixo.length).includes('/') || m.caminho.length > 300) {
         throw new HttpsError('invalid-argument', `midia[${i}].caminho inválido.`);
       }
-      const esquema = permitirHttp ? /^https?:\/\/[^\s]+$/ : /^https:\/\/[^\s]+$/;
-      if (typeof m.url !== 'string' || m.url.length > 2048 || !esquema.test(m.url) || !m.url.includes(encodeURIComponent(prefixo))) {
+      // O ficheiro tem de ser desta publicação, do tipo certo (foto/vídeo) e o URL tem de ser o do Cloudinary DESTE projecto
+      // (o que `confirmarUploadMidia` devolveu): nada de URLs de outros sítios.
+      const extensao = C.formatoCanonico(C.extensao(m.caminho));
+      const extensaoCerta = m.tipo === 'video' ? C.FORMATOS_VIDEO.includes(extensao) : C.FORMATOS_IMAGEM.includes(extensao);
+      if (!extensaoCerta) throw new HttpsError('invalid-argument', `midia[${i}].caminho inválido.`);
+      if (!C.urlDoCaminho(m.url, { cloudName, recurso: m.tipo === 'video' ? 'video' : 'image', caminho: m.caminho })) {
         throw new HttpsError('invalid-argument', `midia[${i}].url inválido.`);
       }
       const inteiroOuNulo = (v, max) => (v == null ? null : Number.isInteger(v) && v > 0 && v <= max ? v : (() => { throw new HttpsError('invalid-argument', `midia[${i}]: dimensões inválidas.`); })());

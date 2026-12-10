@@ -18,7 +18,7 @@
 export const VALIDADE_PEDIDO_MS = 7 * 24 * 3600 * 1000;
 export const chaveFila = uid => `@deeko/publicacoesPendentes/${uid}`;
 
-const RECUPERAVEL = new Set(['functions/unavailable', 'functions/deadline-exceeded', 'functions/internal', 'functions/unknown', 'firestore/unavailable', 'storage/retry-limit-exceeded', 'storage/unknown']);
+const RECUPERAVEL = new Set(['functions/unavailable', 'functions/deadline-exceeded', 'functions/internal', 'functions/unknown', 'firestore/unavailable', 'midia/envio-falhou']);
 
 export function criarFilaPublicacao({ armazem, servico, agora = Date.now }) {
   const emCurso = new Set();

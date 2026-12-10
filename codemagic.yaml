@@ -1,0 +1,43 @@
+# Codemagic (codemagic.io): 500 min/mês grátis em Macs M2, mesmo em repositórios privados. Liga o repositório e escolhe o workflow.
+# Resultado: .ipa SEM assinatura (ou .zip de simulador) nos Artifacts da build.
+workflows:
+  ios-dispositivo:
+    name: iOS dispositivo (sem assinatura)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 20
+      xcode: 16.2
+      cocoapods: default
+      vars:
+        DEEKO_ENV: dev
+        BUNDLE_ID: com.deeko
+    scripts:
+      - name: npm ci
+        script: cd apps/mobile && npm ci --legacy-peer-deps
+      - name: pod install
+        script: cd apps/mobile/ios && pod install
+      - name: Build
+        script: cd apps/mobile && ./scripts/ios-build-sem-assinatura.sh "$DEEKO_ENV" dispositivo "$BUNDLE_ID"
+    artifacts:
+      - apps/mobile/build/*.ipa
+  ios-simulador:
+    name: iOS simulador (sem assinatura)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 20
+      xcode: 16.2
+      cocoapods: default
+      vars:
+        DEEKO_ENV: dev
+        BUNDLE_ID: com.deeko
+    scripts:
+      - name: npm ci
+        script: cd apps/mobile && npm ci --legacy-peer-deps
+      - name: pod install
+        script: cd apps/mobile/ios && pod install
+      - name: Build
+        script: cd apps/mobile && ./scripts/ios-build-sem-assinatura.sh "$DEEKO_ENV" simulador "$BUNDLE_ID"
+    artifacts:
+      - apps/mobile/build/*.zip

@@ -48,10 +48,10 @@ const LABEL_TAB = {
   [ROTAS.TAB_PERFIL]: 'Perfil',
 };
 
-// Ícone + rótulo em "pílula" verde, tudo desenhado à mão aqui (em vez
+// Ícone + rótulo em "pílula" vermelha, tudo desenhado à mão aqui (em vez
 // de usar `tabBarLabel` por omissão) para reproduzir o menu do design de
 // referência: ícone a solo por cima, nome sempre em maiúsculas dentro de
-// uma pílula verde por baixo. O separador activo é indicado por um bloco
+// uma pílula vermelha por baixo. O separador activo é indicado por um bloco
 // arredondado translúcido por trás do ícone + rótulo (ver `tabActivaFundo`
 // em theme/cores.js, com valores próprios para o tema claro e o escuro). Os
 // inactivos têm o mesmo espaçamento, só sem fundo, para nada "saltar".

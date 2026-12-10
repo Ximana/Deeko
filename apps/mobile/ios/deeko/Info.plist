@@ -35,6 +35,12 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Só HTTPS (Firebase): isenta de exportação de criptografia, evita a pergunta em cada upload para o TestFlight. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- iOS 14+: ligar ao Metro / emuladores na rede local (builds de desenvolvimento num iPhone real). -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Em desenvolvimento, a Deeko liga-se ao servidor de testes no teu computador, na rede local.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>

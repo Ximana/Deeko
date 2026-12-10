@@ -2,79 +2,76 @@
 
 ## Estado actual
 
-Os ecrãs de login e registo (`EcraLogin.js`, `EcraRegisto.js`) têm botões
-para **Google** e **Apple**. Tal como acontecia antes com o Facebook,
-estes botões ainda **não estão ligados a nenhum SDK nativo** — ao tocar,
-mostram um aviso "Em breve". Isto é intencional nesta fase: ligar OAuth a
-sério exige contas de programador (Google Cloud, Apple Developer),
-credenciais, e pastas nativas `apps/mobile/android/`/`apps/mobile/ios/` que este projecto ainda
-não tem (ver `CONFIGURAR_MAPS.md`, secção 1).
+O login com **Google** e com **Apple** está **implementado** sobre o Firebase Authentication. O que falta é **configuração**
+(consola Firebase, Google Cloud e conta Apple Developer) e **validação em dispositivo real** — ver
+[`2. VALIDACAO_FASE1.md`](./2.%20VALIDACAO_FASE1.md) e [`4. LOGIN_APPLE.md`](./4.%20LOGIN_APPLE.md).
 
-O que já existe, pronto a usar quando ligares os SDKs:
+> Este documento substitui a versão anterior, que descrevia os botões como «Em breve», sem SDK, e mandava ligar o login a
+> `apiAutenticacao.loginGoogle/loginApple` (o cliente REST antigo, já removido do código).
 
-- **UI**: botões de Google e Apple em `EcraLogin.js` e `EcraRegisto.js`.
-  O botão da Apple só aparece em **iOS** (`Platform.OS === 'ios'`) — ver
-  nota mais abaixo sobre porquê.
-- **Contrato da API**: `apps/mobile/src/services/api/autenticacao.api.js` já expõe
-  `loginGoogle` (`POST /auth/google`) e `loginApple` (`POST /auth/apple`).
-  Falta só chamá-los com o token que cada SDK devolve, em vez do aviso
-  "Em breve".
-- **Ícone da Apple**: como o Feather (conjunto de ícones por omissão da
-  app, ver `apps/mobile/src/components/Icone.js`) não tem o logótipo da Apple, o
-  componente `Icone` passou a aceitar um `set` alternativo
-  (`<Icone name="apple" set="materialCommunity" />`) que usa o
-  MaterialCommunityIcons — já incluído no mesmo pacote
-  `react-native-vector-icons` que a app já usa, sem dependência nova.
+| | Google | Apple |
+|---|---|---|
+| Plataformas | Android e iOS | **só iOS 13+** (não há «Sign in with Apple» nativo em Android; o botão só aparece em iOS) |
+| Biblioteca | `@react-native-google-signin/google-signin` 14.0.2 | `@invertase/react-native-apple-authentication` 2.5.1 |
+| Código | `apps/mobile/src/services/firebase/autenticacao.js` (`GoogleSignin.signIn()` → `GoogleAuthProvider.credential`) | o mesmo ficheiro (`appleAuth.performRequest` → `AppleAuthProvider.credential`) |
+| Inicialização | `apps/mobile/src/services/firebase/inicializacao.js` → `GoogleSignin.configure({ webClientId })` | — |
+| Ecrãs | `EcraLogin.js`, `EcraRegisto.js` | idem |
+| Configuração | Parte A abaixo | [`4. LOGIN_APPLE.md`](./4.%20LOGIN_APPLE.md) |
 
-## Porque é que o Facebook saiu
+A validação do token é feita pelo **Firebase Auth** (`signInWithCredential`): **não há backend próprio** a validar `idToken` nem `identityToken`.
 
-Substituído por Apple a pedido: a app passa a oferecer **Google + Apple**,
-sem Facebook. Isto também evita uma exigência da App Store: se uma app
-oferece login de terceiros (Google, Facebook, etc.), a Apple obriga a
-também oferecer "Sign in with Apple" — com Facebook fora, essa obrigação
-deixa de se aplicar, mas de qualquer forma já é isso que está a ser
-pedido.
+## Comportamento (igual para Google e Apple)
 
-## Para ligar o Google a sério
+- Conta **já registada** (existe perfil no Firestore) → entra directamente.
+- Conta **nova** → modo «completar registo»: o nome (e email) já vêm preenchidos e a pessoa só indica NIF, contacto, género, país,
+  cidade, actividade e objectivo. O perfil guarda `metodoRegisto: "google"` ou `"apple"`.
+- Eliminar conta: a app volta a pedir a autenticação ao fornecedor e apaga os dados (na Apple, também revoga o token).
 
-1. Instalar `@react-native-google-signin/google-signin`.
-2. Criar um projecto/credenciais OAuth na
-   [Google Cloud Console](https://console.cloud.google.com/) — precisas
-   de um **Web Client ID** (usado em ambas as plataformas para obter o
-   `idToken`) e, para Android, do SHA-1 de assinatura da app registado
-   nas credenciais.
-3. **Android**: colocar o `google-services.json` gerado em
-   `apps/mobile/android/app/`. **iOS**: colocar o `GoogleService-Info.plist` gerado em
-   `apps/mobile/ios/Deeko/` e registar o `REVERSED_CLIENT_ID` no `Info.plist` (URL
-   scheme), conforme a documentação do pacote.
-4. Em `EcraLogin.js`/`EcraRegisto.js`, trocar `loginSocialIndisponivel`/
-   `registoSocialIndisponivel` (no botão do Google) por uma chamada a
-   `GoogleSignin.signIn()`, seguida de `apiAutenticacao.loginGoogle({ idToken })`.
-5. No backend, validar o `idToken` recebido junto da Google antes de criar
-   a sessão — nunca confiar no token só porque veio do cliente.
+## Parte A — Configurar o Google Sign-In (por ambiente)
 
-## Para ligar a Apple a sério
+1. **Firebase → Authentication → Método de início de sessão → Google → Activar** (escolhe o email de suporte).
+2. Em *Configuração do SDK Web*, copia o **ID de cliente Web** (termina em `.apps.googleusercontent.com`) e coloca-o em
+   `googleWebClientId` do ambiente, em `apps/mobile/src/config/ambientes.js`. Tem de ser o cliente **Web** (tipo 3), senão o Google não devolve o `idToken`.
+3. **Android:** regista o **SHA-1 e SHA-256** de cada variante na app Android do projecto Firebase (debug, release e, se usares
+   Play App Signing, a chave de assinatura da Play Console):
+   ```bash
+   cd apps/mobile/android && ./gradlew signingReport
+   ```
+4. **Só depois** disto, descarrega os ficheiros de configuração (senão vêm sem o cliente OAuth):
+   - `google-services.json` → `apps/mobile/android/app/src/<ambiente>/`
+   - `GoogleService-Info.plist` → `apps/mobile/ios/Firebase/<ambiente>/`
+5. **iOS:** o `REVERSED_CLIENT_ID` (URL scheme do Google) é escrito **automaticamente** pelo *Run Script*
+   `apps/mobile/ios/scripts/configurar-firebase.sh`. **Não o copies à mão** para o `Info.plist`.
+6. Verifica:
+   ```bash
+   npm run mobile -- firebase:verificar -- dev
+   ```
+   Confirma: cliente Web presente e igual ao de `ambientes.js`, SHA-1 registado, `REVERSED_CLIENT_ID` no iOS.
 
-1. Instalar `@invertase/react-native-apple-authentication` (só funciona em
-   **iOS** — não há "Sign in with Apple" nativo em Android; por isso o
-   botão está condicionado a `Platform.OS === 'ios'` na UI. Um fluxo
-   equivalente em Android exigiria OAuth via browser à parte, com uma
-   experiência diferente do botão nativo — não incluído aqui).
-2. Na [Apple Developer Console](https://developer.apple.com/account/),
-   activar a capacidade "Sign In with Apple" no *App ID* da app.
-3. No Xcode (depois de gerar a pasta `apps/mobile/ios/`, ver `CONFIGURAR_MAPS.md`),
-   adicionar a *capability* "Sign In with Apple" ao target da app.
-4. Em `EcraLogin.js`/`EcraRegisto.js`, trocar o handler do botão da Apple
-   por uma chamada a `appleAuth.performRequest(...)`, seguida de
-   `apiAutenticacao.loginApple({ identityToken, ... })`.
-5. No backend, validar o `identityToken` (JWT assinado pela Apple) antes
-   de criar a sessão, tal como no Google.
+## Parte B — Configurar a Apple
 
-## Nota sobre contas já criadas por email/senha
+Passo a passo completo (App ID, capability, chave `.p8`, Team ID, configuração no Firebase): [`4. LOGIN_APPLE.md`](./4.%20LOGIN_APPLE.md).
+A App Store exige «Sign in with Apple» sempre que a app oferece outro login de terceiros (Google).
 
-Nem o Google nem a Apple sabem nada sobre contas que já existem na app
-criadas por email/senha. Quando ligares isto a sério, o backend precisa de
-decidir a política de "conta já existe com este email" (associar
-automaticamente pelo email verificado, ou pedir confirmação à pessoa) —
-isto é uma decisão de produto a tomar nessa altura, não algo que a app
-consiga adivinhar sozinha.
+## Contas já criadas por outro método
+
+Quando o email do Google/Apple já pertence a uma conta criada com outro método (por exemplo, email e palavra-passe), o Firebase
+Authentication pode recusar o início de sessão com `auth/account-exists-with-different-credential`. A app trata esse erro e mostra
+«Já existe uma conta com este email, criada com outro método. Entra com ela.» (`apps/mobile/src/services/firebase/erros.js`); **não
+associa os métodos automaticamente**.
+
+O comportamento exacto depende do ajuste **«Uma conta por endereço de email»** do Firebase Authentication (*Definições → Acções do
+utilizador*) e **não foi validado em dispositivo**: testa este caso durante a validação da Fase 1. Se o produto exigir outra regra
+(por exemplo, pedir confirmação e associar as contas), é uma decisão de produto a tomar e a implementar em `autenticacao.js`.
+
+## Problemas comuns
+
+| Sintoma | Causa provável |
+|---|---|
+| Google: `DEVELOPER_ERROR` / código `10` | SHA-1/SHA-256 em falta na consola, ou `google-services.json` descarregado antes de os registares. Volta a descarregar. |
+| Google: não devolve `idToken` | `googleWebClientId` errado (tem de ser o cliente **Web**) ou diferente do que está no `google-services.json`. |
+| Google no emulador Android: falha logo | A imagem do emulador não tem **Google Play Services** (usa uma imagem «Google Play»). |
+| iOS: o Google/SMS não volta à app | O Run Script não correu, ou `DEEKO_ENV` aponta para o `.plist` errado. |
+| `auth/operation-not-allowed` | O método não está activado em Authentication nesse projecto. |
+| Apple: o botão não aparece | Só aparece em iOS 13+ (`loginAppleDisponivel`). |
+| Apple: eliminar conta falha na revogação | Falta a configuração *OAuth code flow* da Apple no Firebase (Parte C de `4. LOGIN_APPLE.md`). |

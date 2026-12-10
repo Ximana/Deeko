@@ -42,10 +42,14 @@ export const tipografia = {
   //  - titulo: nomes, título do desafio e valores (Km, ritmo)
   //  - corpo:  descrição do post e texto dos comentários
   //  - apoio:  data/local, rótulos e contadores
+  //  - destaque: título da publicação (ver abaixo)
   post: {
     titulo: { fontFamily: fontFamily.semiBold, fontSize: 15, lineHeight: 21 },
     corpo: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 22 },
     apoio: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 19 },
+    //  - destaque: o TÍTULO da publicação/dica. Hierarquia por tamanho (16 vs 15) e peso (bold vs semibold), sem exagero:
+    //    o título lê-se primeiro, mas sem competir com o nome do autor nem com os números.
+    destaque: { fontFamily: fontFamily.bold, fontSize: 16, lineHeight: 22, letterSpacing: -0.1 },
   },
 };
 

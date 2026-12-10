@@ -17,6 +17,8 @@ Novas dependências (já no `package.json`): `react-native-view-shot`,
 Sem o camera-roll instalado, a app abre a folha de partilha do sistema em vez de guardar directamente.
 
 ## Notificação à rede (backend)
-O app chama `POST /social/actividades/:id/publicar` (ver `services/api/social.api.js`) ao clicar "Concluir".
-O backend deve criar o post e enviar a notificação a amigos/seguidores: `"<Nome> acabou de concluir uma kibidi|matutino|pedalada"`.
-No app que recebe, usar `receberConclusaoAmigo(...)` de `ContextoNotificacoes` no handler do push.
+Ao concluir, a app chama a callable `publicarActividade` (`publicarActividadeNoFeed` em `apps/mobile/src/services/firebase/social.js`), que cria o documento `publicacoes/{id}` no servidor.
+Depois, o gatilho `notificacoesAoCriarPublicacao` (`firebase/functions/notificacoes/gatilhos.js`) envia a amigos/seguidores `"<Nome> acabou de concluir uma kibidi|matutino|pedalada"` (texto em `firebase/functions/notificacoes/catalogo.js`).
+O push chega à app por FCM e abre o ecrã certo por *deep link* (`apps/mobile/src/utils/notificacoesLigacao.js`).
+
+> Esta secção substitui a anterior, que descrevia o cliente REST antigo (`POST /social/actividades/:id/publicar`, `services/api/social.api.js`), já removido.

@@ -1,44 +1,33 @@
-import { deleteObject, getDownloadURL, listAll, putFile, ref } from '@react-native-firebase/storage';
-import { armazenamento } from './inicializacao';
-import { comLimite } from './limite';
+import { TIPO_MIDIA, apagarAvataresNoServidor, apagarMidia, enviarMidia } from './midia';
 import { codigoDoErro } from './erros';
 
 /**
- * Firebase Storage - fotos de perfil.
+ * Cloudinary - fotos de perfil.
  *
  *   avatares/{uid}/avatar_<timestamp>.jpg
  *
- * Regras em storage.rules: só o dono escreve, só imagens, até 2 MB, nome controlado.
- * Cada foto nova é um ficheiro novo (o URL muda, por isso a cache de imagens nunca
- * mostra a foto antiga) e as anteriores são apagadas depois de a nova estar gravada.
+ * As regras (só o dono escreve, só imagens, até 2 MB, nome controlado) são aplicadas pelo servidor
+ * (`assinarUploadMidia`/`confirmarUploadMidia`, ver firebase/functions/cloudinary). Cada foto nova é um ficheiro novo (o URL
+ * muda, por isso a cache de imagens nunca mostra a foto antiga) e as anteriores são apagadas depois de a nova estar gravada.
  */
 
 export const TIPO_AVATAR = 'image/jpeg';
-export const TAMANHO_MAXIMO_AVATAR = 2 * 1024 * 1024; // igual a storage.rules
+export const TAMANHO_MAXIMO_AVATAR = 2 * 1024 * 1024; // igual a cloudinary/modelo.js (LIMITES.AVATAR_MAX_BYTES)
 const LIMITE_ENVIO_MS = 60000;
-const LIMITE_URL_MS = 20000;
-// O ficheiro nunca muda (o nome tem o timestamp): pode ficar em cache um ano.
-const CACHE_CONTROL = 'public,max-age=31536000,immutable';
 
-const pastaAvatares = uid => `avatares/${uid}`;
 export const nomeNovoAvatar = (agora = Date.now()) => `avatar_${agora}.jpg`;
 
 /** Envia a foto (já recortada e reduzida) e devolve `{ url, caminho }`. */
 export async function enviarAvatar(uid, uriLocal) {
-  const destino = ref(armazenamento(), `${pastaAvatares(uid)}/${nomeNovoAvatar()}`);
-  const tarefa = putFile(destino, uriLocal, { contentType: TIPO_AVATAR, cacheControl: CACHE_CONTROL });
-  // Sem rede o envio ficaria pendurado: cancela ao fim do tempo.
-  await comLimite(tarefa, LIMITE_ENVIO_MS, () => tarefa.cancel?.());
-  const url = await comLimite(getDownloadURL(destino), LIMITE_URL_MS);
-  return { url, caminho: destino.fullPath };
+  const r = await enviarMidia({
+    tipo: TIPO_MIDIA.AVATAR, alvoId: uid, nome: nomeNovoAvatar(), uriLocal, contentType: TIPO_AVATAR, limiteEnvioMs: LIMITE_ENVIO_MS,
+  });
+  return { url: r.url, caminho: r.caminho };
 }
 
 /** Apaga as fotos de perfil do utilizador, excepto `manterCaminho`. Nunca lança erro por um ficheiro isolado. */
 export async function apagarAvatares(uid, { manterCaminho = null } = {}) {
-  const lista = await listAll(ref(armazenamento(), pastaAvatares(uid)));
-  await Promise.all(
-    lista.items.filter(item => item.fullPath !== manterCaminho).map(item => deleteObject(item).catch(() => {})),
-  );
+  await apagarAvataresNoServidor(uid, manterCaminho);
 }
 
 /**
@@ -55,7 +44,7 @@ export async function substituirAvatar({ uid, uriLocal, gravar }) {
     await gravar(url);
   } catch (erro) {
     if (codigoDoErro(erro) !== 'firestore/unavailable') {
-      await deleteObject(ref(armazenamento(), caminho)).catch(() => {});
+      await apagarMidia({ tipo: TIPO_MIDIA.AVATAR, alvoId: uid, nome: caminho.split('/').pop() }).catch(() => {});
     }
     throw erro;
   }

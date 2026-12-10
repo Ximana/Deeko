@@ -112,8 +112,11 @@ describe('iOS', () => {
   });
 
   it('entitlements: Debug e Release apontam para ficheiros existentes, com as capabilities certas', () => {
-    expect(pbxproj).toContain('CODE_SIGN_ENTITLEMENTS = deeko/deeko.entitlements');
-    expect(pbxproj).toContain('CODE_SIGN_ENTITLEMENTS = deeko/deekoRelease.entitlements');
+    // O ficheiro vem de DEEKO_ENTITLEMENTS (sobreponível na linha de comandos: build sem assinatura usa deekoSideload.entitlements).
+    expect(pbxproj).toContain('DEEKO_ENTITLEMENTS = deeko/deeko.entitlements');
+    expect(pbxproj).toContain('DEEKO_ENTITLEMENTS = deeko/deekoRelease.entitlements');
+    expect(pbxproj).toContain('CODE_SIGN_ENTITLEMENTS = "$(DEEKO_ENTITLEMENTS)"');
+    expect(existe('ios/deeko/deekoSideload.entitlements')).toBe(true);
     const debug = ler('ios/deeko/deeko.entitlements');
     const release = ler('ios/deeko/deekoRelease.entitlements');
     expect(debug).toMatch(/aps-environment<\/key>\s*<string>development/);

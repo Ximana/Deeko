@@ -20,13 +20,13 @@ function montar() {
   const apagados = [];
   const bucket = { deleteFiles: async o => apagados.push(o.prefix) };
   let amizades;
-  const pubBase = criarServicoPublicacoes({ db: bd, bucket, agora, log });
+  const pubBase = criarServicoPublicacoes({ db: bd, bucket, cloudName: 'demo', agora, log });
   amizades = criarServicoAmizades({ db: bd, agora, log, feed: { removerItensDoAutor: pubBase.removerItensDoAutor, preencherDeAutor: pubBase.preencherDeAutor } });
-  const publicacoes = criarServicoPublicacoes({ db: bd, bucket, agora, log, haBloqueio: amizades.haBloqueio });
+  const publicacoes = criarServicoPublicacoes({ db: bd, bucket, cloudName: 'demo', agora, log, haBloqueio: amizades.haBloqueio });
   const denuncias = criarServicoDenuncias({ db: bd, agora, log });
   const ranking = criarServicoRanking({ db: bd, agora, log });
   const perfil = criarServicoPerfil({ db: bd, agora, log });
-  const limpeza = criarLimpeza({ db: bd, amizades, publicacoes, log });
+  const limpeza = criarLimpeza({ db: bd, amizades, publicacoes, bucket, log });
   return { bd, agora, avancar: ms => { relogio += ms; }, apagados, amizades, publicacoes, denuncias, ranking, perfil, limpeza };
 }
 
@@ -245,12 +245,18 @@ test('dicas: precisam de texto ou média, validam os ficheiros e têm limite di�
   pessoa(s.bd, 'ana');
   await assert.rejects(() => s.publicacoes.publicarDica('ana', { id: 'ana-d1' }), /Escreve algo/);
   await assert.rejects(() => s.publicacoes.publicarDica('ana', { id: 'rui-d1', texto: 'x' }), /inválido/);
-  const url = 'https://firebasestorage.googleapis.com/v0/b/x/o/publicacoes%2Fana-d1%2Ffoto.jpg?alt=media&token=t';
-  await assert.rejects(() => s.publicacoes.publicarDica('ana', { id: 'ana-d1', midia: [{ tipo: 'imagem', caminho: 'publicacoes/outra/foto.jpg', url }] }), /caminho/);
-  await assert.rejects(() => s.publicacoes.publicarDica('ana', { id: 'ana-d1', midia: [{ tipo: 'imagem', caminho: 'publicacoes/ana-d1/foto.jpg', url: 'http://mau.com/x' }] }), /url/);
-  const ok = await s.publicacoes.publicarDica('ana', { id: 'ana-d1', texto: 'Hidrata-te', midia: [{ tipo: 'imagem', caminho: 'publicacoes/ana-d1/foto.jpg', url, largura: 800, altura: 600 }] });
+  const url = 'https://res.cloudinary.com/demo/image/upload/v1700000000/publicacoes/ana-d1/foto_abc123.jpg';
+  await assert.rejects(() => s.publicacoes.publicarDica('ana', { id: 'ana-d1', midia: [{ tipo: 'imagem', caminho: 'publicacoes/outra/foto_abc123.jpg', url }] }), /caminho/);
+  await assert.rejects(() => s.publicacoes.publicarDica('ana', { id: 'ana-d1', midia: [{ tipo: 'imagem', caminho: 'publicacoes/ana-d1/foto_abc123.jpg', url: 'http://mau.com/x' }] }), /url/);
+  const ok = await s.publicacoes.publicarDica('ana', { id: 'ana-d1', texto: 'Hidrata-te', midia: [{ tipo: 'imagem', caminho: 'publicacoes/ana-d1/foto_abc123.jpg', url, largura: 800, altura: 600 }] });
   assert.equal(ok.resultado, 'PUBLICADA');
   assert.equal(s.bd.ler('publicacoes/ana-d1').midia.length, 1);
+  // URL de outro projecto Cloudinary, ou de outro ficheiro, ou com transformações: recusado
+  for (const mau of ['https://res.cloudinary.com/outro/image/upload/v1/publicacoes/ana-d1/foto_abc123.jpg', 'https://res.cloudinary.com/demo/image/upload/v1/publicacoes/ana-d1/outra_abc123.jpg', 'https://res.cloudinary.com/demo/image/upload/e_blur/v1/publicacoes/ana-d1/foto_abc123.jpg', 'https://res.cloudinary.com/demo/video/upload/v1/publicacoes/ana-d1/foto_abc123.jpg']) {
+    await assert.rejects(() => s.publicacoes.publicarDica('ana', { id: 'ana-d1', texto: 'x', midia: [{ tipo: 'imagem', caminho: 'publicacoes/ana-d1/foto_abc123.jpg', url: mau }] }), /url/);
+  }
+  // foto não se faz passar por vídeo
+  await assert.rejects(() => s.publicacoes.publicarDica('ana', { id: 'ana-d1', texto: 'x', midia: [{ tipo: 'video', caminho: 'publicacoes/ana-d1/foto_abc123.jpg', url }] }), /caminho/);
   await assert.rejects(() => s.publicacoes.publicarDica('ana', { id: 'ana-d2', texto: 'x'.repeat(501) }), /máximo/);
 });
 

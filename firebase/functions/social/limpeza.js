@@ -6,7 +6,7 @@ const M = require('./modelo');
  * apagam sozinhas com o documento). Idempotente: pode repetir-se (o trigger tem `retry`).
  * Requisito de privacidade da Fase 15 (D11) antecipado aqui para o que a Fase 7 cria.
  */
-function criarLimpeza({ db, amizades, publicacoes, log = console }) {
+function criarLimpeza({ db, amizades, publicacoes, bucket = null, log = console }) {
   async function apagarPaginas(consulta, aoApagar = null, tamanho = M.LIMITES.LOTE_ESCRITAS) {
     let total = 0;
     for (;;) {
@@ -55,6 +55,8 @@ function criarLimpeza({ db, amizades, publicacoes, log = console }) {
     r.ocultas = await apagarPaginas(db.collection(`utilizadores/${uid}/ocultas`));
     await Promise.all(M.PERIODOS.map(p => db.doc(`rankings/${p}/posicoes/${uid}`).delete()));
     await db.doc(`perfisPublicos/${uid}`).delete();
+    // Fotos de perfil no Cloudinary (a app também as apaga; isto cobre contas eliminadas por outra via).
+    if (bucket) await bucket.deleteFiles({ prefix: `avatares/${uid}/` }).catch(erro => log.warn?.(`[social] avatares de ${uid}: ${erro?.message ?? erro}`));
 
     log.info?.(`[social] conta ${uid} eliminada:`, JSON.stringify(r));
     return r;

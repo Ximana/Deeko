@@ -12,7 +12,7 @@ deeko/
 │   ├── functions/         Cloud Functions (Node 22)
 │   ├── hosting-partilha/  Fonte do .well-known (deep links) e da imagem de partilha; o site servido é o de apps/landing
 │   ├── regras-tests/      Testes das regras (emulador)
-│   ├── firestore.rules · storage.rules · firestore.indexes.json
+│   ├── firestore.rules · firestore.indexes.json
 │   └── firebase.json · .firebaserc
 ├── packages/
 │   ├── marca/             FONTE ÚNICA das cores e constantes de marca → gera ficheiros para cada parte
@@ -27,7 +27,9 @@ Cada parte instala, testa e compila **sozinha**; a raiz só orquestra. Porquê a
 [`docs/adr/0001-monorepo.md`](./docs/adr/0001-monorepo.md).
 
 ## Começar
-Requisitos: Node 22 (`nvm use`), JDK 17 + Android Studio (app), Xcode 15 + CocoaPods (iOS), Java 21 (emulador das regras), Python 3 (só para regenerar imagens).
+> 📘 **Primeira vez?** Segue o [**guia completo**](./docs/GUIA_COMPLETO_DEEKO.md): do computador vazio até à app, ao back-office e ao site a correr, com o Firebase configurado.
+
+Requisitos: Node 22 (`nvm use`), JDK 17 + Android Studio com SDK 35 (app Android), Xcode 15 + CocoaPods (iOS, só macOS), JDK 21+ (emuladores do Firebase e testes das regras), Python 3 (só para regenerar imagens). O Firebase CLI não precisa de instalação global (`npx firebase-tools`).
 
 ```bash
 npm run instalar                 # instala raiz + app + back-office + firebase + functions
@@ -36,7 +38,7 @@ npm run backoffice -- dev        # painel em http://localhost:3100
 npm run landing -- dev           # site público em http://localhost:3200
 npm run firebase -- emuladores   # emuladores locais
 ```
-Guia completo da app: [`docs/COMO_CRIAR_E_CORRER.md`](./docs/COMO_CRIAR_E_CORRER.md) · Firebase (3 projectos): [`firebase/CONFIGURAR_FIREBASE.md`](./firebase/CONFIGURAR_FIREBASE.md).
+Guia completo: [`docs/GUIA_COMPLETO_DEEKO.md`](./docs/GUIA_COMPLETO_DEEKO.md) · App mobile: [`docs/COMO_CRIAR_E_CORRER.md`](./docs/COMO_CRIAR_E_CORRER.md) · Firebase (3 projectos): [`firebase/CONFIGURAR_FIREBASE.md`](./firebase/CONFIGURAR_FIREBASE.md) · APK: [`docs/GERAR_APK.md`](./docs/GERAR_APK.md).
 
 ## Comandos da raiz
 | Comando | O que faz |

@@ -236,7 +236,7 @@ export function normalizarSubscricao(bruta) {
 export function mensagemErro(erro, omissao = 'Algo correu mal. Tenta novamente.') {
   // 'app/servidor': a Function já explicou o motivo em português (ex.: «Este plano já não está disponível.»).
   if (erro?.code === 'app/servidor' && typeof erro.message === 'string' && erro.message) return erro.message;
-  if (['functions/unavailable', 'firestore/unavailable', 'storage/retry-limit-exceeded', 'storage/unknown'].includes(erro?.code)) {
+  if (['functions/unavailable', 'firestore/unavailable', 'midia/envio-falhou'].includes(erro?.code)) {
     return 'Sem ligação ao servidor. Verifica a internet e tenta novamente.';
   }
   const dados = erro?.response?.data;

@@ -66,7 +66,9 @@ it('Registo (normal): 1.º passo tem botão Google e "Entra"', async () => {
   expect(textos(r)).toContain('Como te chamas?');
   expect(textos(r)).toContain('Google');
   expect(textos(r)).toContain('Entra');
-  expect(textos(r)).toContain('Passo 1 de 11');
+  // 11 passos com verificação de contacto (SMS/email), 10 sem ela (plano gratuito: CANAIS_VERIFICACAO.SMS = false)
+  const { CANAIS_VERIFICACAO } = require('../src/config/firebase');
+  expect(textos(r)).toContain(`Passo 1 de ${CANAIS_VERIFICACAO.EMAIL || CANAIS_VERIFICACAO.SMS ? 11 : 10}`);
   r.unmount();
 });
 

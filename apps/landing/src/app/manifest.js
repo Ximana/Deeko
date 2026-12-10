@@ -11,7 +11,7 @@ export default function manifest() {
     start_url: '/',
     display: 'browser',
     background_color: '#ffffff',
-    theme_color: '#7cff07',
+    theme_color: '#ff073a',
     icons: [{ src: '/img/icone-app.png', sizes: '1024x1024', type: 'image/png' }],
   };
 }

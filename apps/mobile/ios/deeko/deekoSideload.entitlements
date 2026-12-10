@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Para instalar num iPhone com um Apple ID GRATUITO (Sideloadly / AltStore / Xcode "Personal Team").
+     Contas gratuitas NÃO têm Push, Sign in with Apple, App Attest nem Associated Domains: com esses direitos
+     a instalação falha. Nesta build: sem push, sem Universal Links (o esquema deeko:// funciona) e o botão
+     da Apple não conclui. Email/palavra-passe, Google, Firestore e GPS funcionam.
+     Usado com: DEEKO_ENTITLEMENTS=deeko/deekoSideload.entitlements -->
+<plist version="1.0">
+<dict/>
+</plist>

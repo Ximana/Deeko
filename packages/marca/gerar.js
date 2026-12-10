@@ -8,10 +8,10 @@
  *   apps/backoffice/src/lib/marca.gerada.js            ESM  (constantes de negócio)
  *   apps/backoffice/src/app/marca.gerada.css           CSS  (variáveis --marca*, importado em globals.css)
  *   apps/landing/src/lib/marca.gerada.js               ESM  (constantes de marca)
- *   apps/landing/src/app/marca.gerada.css              CSS  (escala completa --verde-*, --preto, importado em globals.css)
+ *   apps/landing/src/app/marca.gerada.css              CSS  (escala completa --marca-*, --preto, importado em globals.css)
  *   firebase/functions/marca.gerada.js                 CJS  (COR_MARCA, CODIGO_PREFIXO, ...)
  *   apps/mobile/android/.../values/colors.xml          cor do ícone das notificações (substituição pontual)
- *   firebase/hosting-partilha/index.html               ponto verde da página (substituição pontual)
+ *   firebase/hosting-partilha/index.html               ponto vermelho da página (substituição pontual)
  *
  * Uso:  node packages/marca/gerar.js              gera/actualiza
  *       node packages/marca/gerar.js --verificar  só confirma (exit 1 se algo estiver desactualizado) - serve de passo de CI
@@ -37,36 +37,39 @@ const gerados = {
   'apps/mobile/src/theme/marca.gerada.js': `${AVISO}export const marca = ${dados};\n\nexport default marca;\n`,
   'apps/backoffice/src/lib/marca.gerada.js': `${AVISO}export const marca = ${dados};\n\nexport default marca;\n`,
   'apps/landing/src/lib/marca.gerada.js': `${AVISO}export const marca = ${dados};\n\nexport default marca;\n`,
-  'firebase/functions/marca.gerada.js': `'use strict';\n${AVISO}const marca = ${dados};\n\nmodule.exports = {\n  marca,\n  COR_MARCA: marca.cores.verde,\n  CODIGO_PREFIXO: marca.negocio.codigoPrefixo,\n};\n`,
+  'firebase/functions/marca.gerada.js': `'use strict';\n${AVISO}const marca = ${dados};\n\nmodule.exports = {\n  marca,\n  COR_MARCA: marca.cores.primaria,\n  CODIGO_PREFIXO: marca.negocio.codigoPrefixo,\n};\n`,
   'apps/backoffice/src/app/marca.gerada.css':
     `/* ⚠️ FICHEIRO GERADO por packages/marca/gerar.js a partir de packages/marca/marca.json. Não editar à mão. */\n` +
     `:root {\n` +
-    `  --marca: ${minusc(c.verde)};          /* verde-lima: preenchimentos (botões, item activo) */\n` +
-    `  --marca-escura: ${minusc(c.verde600)};   /* verde escuro: texto/ligações sobre fundo claro */\n` +
-    `  --marca-suave: ${minusc(c.verde50)};\n` +
-    `  --marca-borda: ${minusc(c.verde200)};\n` +
-    `  --marca-sobre: ${minusc(c.preto)};    /* texto sobre --marca (o verde-lima é claro) */\n` +
+    `  --marca: ${minusc(c.primaria)};          /* vermelho da marca: preenchimentos (botões, item activo) */\n` +
+    `  --marca-escura: ${minusc(c.primaria600)};   /* vermelho escuro: texto/ligações sobre fundo claro */\n` +
+    `  --marca-suave: ${minusc(c.primaria50)};\n` +
+    `  --marca-borda: ${minusc(c.primaria200)};\n` +
+    `  --marca-sobre: ${minusc(c.preto)};    /* preto da marca: texto principal e fundo escuro */\n` +
+    `  --marca-texto: ${minusc(c.sobrePrimaria)};    /* texto/ícones SOBRE --marca (branco sobre o vermelho) */\n` +
     `}\n`,
   'apps/landing/src/app/marca.gerada.css':
     `/* ⚠️ FICHEIRO GERADO por packages/marca/gerar.js a partir de packages/marca/marca.json. Não editar à mão. */\n` +
     `:root {\n` +
-    `  --marca: ${minusc(c.verde)};          /* verde-lima: preenchimentos (botões, destaques) */\n` +
-    `  --marca-escura: ${minusc(c.verde600)};   /* texto/ligações sobre fundo claro */\n` +
-    `  --marca-suave: ${minusc(c.verde50)};\n` +
-    `  --marca-borda: ${minusc(c.verde200)};\n` +
-    `  --marca-sobre: ${minusc(c.preto)};    /* texto sobre --marca e cor do texto principal */\n` +
-    `  --verde-100: ${minusc(c.verde100)};\n` +
-    `  --verde-300: ${minusc(c.verde300)};\n` +
-    `  --verde-700: ${minusc(c.verde700)};\n` +
-    `  --verde-escuro: ${minusc(c.verdeEscuro)};\n` +
+    `  --marca: ${minusc(c.primaria)};          /* vermelho da marca: preenchimentos (botões, destaques) */\n` +
+    `  --marca-escura: ${minusc(c.primaria600)};   /* texto/ligações sobre fundo claro */\n` +
+    `  --marca-suave: ${minusc(c.primaria50)};\n` +
+    `  --marca-borda: ${minusc(c.primaria200)};\n` +
+    `  --marca-sobre: ${minusc(c.preto)};    /* preto da marca: cor do texto principal */\n` +
+    `  --marca-texto: ${minusc(c.sobrePrimaria)};    /* texto/ícones SOBRE --marca (branco sobre o vermelho) */\n` +
+    `  --marca-100: ${minusc(c.primaria100)};\n` +
+    `  --marca-300: ${minusc(c.primaria300)};\n` +
+    `  --marca-700: ${minusc(c.primaria700)};\n` +
+    `  --marca-escura-fundo: ${minusc(c.primariaEscura)};\n` +
     `  --preto: ${minusc(c.preto)};\n` +
     `}\n`,
 };
 
 // Substituições pontuais em ficheiros escritos à mão.
 const substituicoes = {
-  'apps/mobile/android/app/src/main/res/values/colors.xml': [[/(<color name="notificacao_cor">)#[0-9A-Fa-f]{6}(<\/color>)/, `$1${c.verde}$2`]],
-  'firebase/hosting-partilha/index.html': [[/(\.ponto\{[^}]*background:)#[0-9a-fA-F]{6}/, `$1${minusc(c.verde)}`]],
+  'apps/mobile/android/app/src/main/res/values/colors.xml': [[/(<color name="notificacao_cor">)#[0-9A-Fa-f]{6}(<\/color>)/, `$1${c.primaria}$2`]],
+  'firebase/hosting-partilha/partilha-spark.html': [[/(--primaria:)#[0-9a-fA-F]{6}/, `$1${minusc(c.primaria)}`], [/(--sobre:)#[0-9a-fA-F]{6}/, `$1${minusc(c.sobrePrimaria)}`]],
+  'firebase/hosting-partilha/index.html': [[/(\.ponto\{[^}]*background:)#[0-9a-fA-F]{6}/, `$1${minusc(c.primaria)}`]],
 };
 
 const soVerificar = process.argv.includes('--verificar');

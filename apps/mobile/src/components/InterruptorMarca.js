@@ -8,8 +8,8 @@ const BORDA = 3;
 const BOLA = ALTURA - BORDA * 2 - 6;
 
 /**
- * Interruptor da marca: pílula com contorno verde e uma bola que desliza.
- * Ligado: bola à direita. Segue o tema - a bola é branca no escuro e verde
+ * Interruptor da marca: pílula com contorno vermelho e uma bola que desliza.
+ * Ligado: bola à direita. Segue o tema - a bola é branca no escuro e vermelha
  * no claro (fica sempre visível sobre o fundo).
  */
 export default function InterruptorMarca({ valor, onChange, accessibilityLabel }) {

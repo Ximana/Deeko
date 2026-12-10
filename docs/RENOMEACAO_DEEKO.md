@@ -26,7 +26,7 @@ Resumo do que mudou e do que **tens de fazer fora do código**.
 1. **Firebase (novo projecto de raiz):** criar os projectos `deeko-dev`, `deeko-staging`, `deeko-prod` (ou os IDs que a consola aceitar), registar as apps Android/iOS com `com.deeko` (+ `.dev`/`.staging`) e:
    - substituir `apps/mobile/android/app/google-services.json` e `apps/mobile/ios/deeko/GoogleService-Info.plist` (modelos) e colocar os de cada ambiente em `apps/mobile/android/app/src/<ambiente>/google-services.json` e `apps/mobile/ios/Firebase/<ambiente>/GoogleService-Info.plist` (há `.example` em cada pasta);
    - preencher `projectId` e `googleWebClientId` em `apps/mobile/src/config/ambientes.js` e os 3 IDs em `firebase/.firebaserc`;
-   - acrescentar o `REVERSED_CLIENT_ID` do novo plist aos *URL Schemes* do `apps/mobile/ios/deeko/Info.plist` (login Google);
+   - o `REVERSED_CLIENT_ID` (URL scheme do login Google) e o *Encoded App ID* (SMS) **não se copiam à mão**: o *Run Script* `apps/mobile/ios/scripts/configurar-firebase.sh` escreve-os no `Info.plist` a partir do `GoogleService-Info.plist` do ambiente;
    - registar as impressões digitais SHA-1/SHA-256 da app Android no novo projecto;
    - voltar a fazer deploy de regras, índices e functions (`firebase deploy`) e voltar a configurar Auth, App Check e segredos de CI (`GOOGLE_SERVICES_JSON`, `GOOGLE_SERVICE_INFO_PLIST`).
 2. **Domínio:** registar/ligar `deeko.com` (ou ajustar `apps/mobile/src/config/ambientes.js`, `apps/mobile/android/app/build.gradle`, entitlements, `DOMINIO_PARTILHA` das functions) e preencher o Team ID em `firebase/hosting-partilha/.well-known/apple-app-site-association` e o SHA-256 em `assetlinks.json`.
@@ -36,5 +36,5 @@ Resumo do que mudou e do que **tens de fazer fora do código**.
 6. **Dados locais:** como as chaves AsyncStorage mudaram, dados locais antigos (`@rznapp/*`) não são lidos; só afecta instalações de desenvolvimento.
 
 ---
-## Identidade visual (verde-lima)
-Ver `docs/IDENTIDADE_VISUAL.md`: paleta nova em `packages/marca/marca.json` (verde #7CFF07 + preto #191919), logos/ícones/ilustrações/splash gerados a partir dos SVG em `design/marca/`, back-office, Functions (notificações e página de partilha) e `colors.xml` alinhados.
+## Identidade visual (vermelho)
+Ver `docs/IDENTIDADE_VISUAL.md`: paleta nova em `packages/marca/marca.json` (vermelho #FF073A + preto #191919), logos/ícones/ilustrações/splash gerados a partir dos SVG em `design/marca/`, back-office, Functions (notificações e página de partilha) e `colors.xml` alinhados.

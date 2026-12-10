@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deeko</title>
+<meta name="description" content="Corre, caminha e pedala: ganha pontos, supera desafios e troca-os por recompensas.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Deeko">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:title" content="Deeko">
+<meta property="og:description" content="Corre, caminha e pedala: ganha pontos, supera desafios e troca-os por recompensas.">
+<meta property="og:image" content="/og-padrao.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+:root{color-scheme:light dark;--fundo:#fff;--texto:#191919;--suave:#5c5f66;--cartao:#f5f5f5;--primaria:#ff073a;--sobre:#ffffff}
+@media (prefers-color-scheme:dark){:root{--fundo:#191919;--texto:#f2f2f2;--suave:#a8a8a8;--cartao:#252525}}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto);display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
+main{max-width:420px;width:100%;text-align:center}
+h1{font-size:1.5rem;margin:0 0 8px}
+p{color:var(--suave);line-height:1.5;margin:0 0 20px}
+.botao{display:block;margin:10px 0;padding:14px;border-radius:12px;background:var(--primaria);color:var(--sobre);text-decoration:none;font-weight:700}
+.botao.claro{background:var(--cartao);color:var(--texto)}
+.codigo{background:var(--cartao);border-radius:12px;padding:14px;margin:0 0 16px}
+.codigo span{display:block;color:var(--suave);font-size:.85rem}
+.codigo strong{display:block;font-size:1.6rem;letter-spacing:2px;margin:6px 0 10px}
+.codigo button{border:0;border-radius:10px;padding:10px 16px;font-weight:600;background:var(--primaria);color:var(--sobre);cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<!--
+  Página de partilha ESTÁTICA, usada no plano gratuito (Spark), onde a Function `paginaPartilha` não existe.
+  Serve /convite/** e /p/** (ver firebase/firebase.spark.json). Não consulta o Firestore: mostra sempre o cartão
+  genérico e, no convite, o código que vem no próprio link. Com a app instalada, o Universal/App Link abre a app
+  directamente e esta página nem aparece. Com as Functions (plano Blaze) volta a ser a Function a servir estas rotas
+  e esta página deixa de ser usada. Para mudar o link da loja neste ambiente, edita LOJA_PLAY / LOJA_APPLE abaixo.
+-->
+<main>
+<h1>Deeko</h1>
+<p id="descricao">Corre, caminha e pedala: ganha pontos, supera desafios e troca-os por recompensas.</p>
+<div class="codigo" id="blocoCodigo" hidden>
+<span>O teu código de convite</span>
+<strong id="codigo"></strong>
+<button id="copiar" type="button">Copiar código</button>
+</div>
+<a class="botao" id="abrir" href="deeko://">Abrir na app</a>
+<a class="botao claro" id="play" href="#">Google Play</a>
+<a class="botao claro" id="apple" href="#" hidden>App Store</a>
+</main>
+<script>
+(function () {
+  // === Configuração por ambiente (edita se precisares) ===
+  var PREFIXO = 'DEEKO';
+  var LOJA_PLAY = 'https://play.google.com/store/apps/details?id=com.deeko';
+  var LOJA_APPLE = ''; // em branco = o botão não aparece
+  // =========================================================
+
+  var CODIGO_CRU = /^[A-Za-z0-9 -]{6,12}$/;
+  var ID_SIMPLES = /^[A-Za-z0-9_-]{6,120}$/;
+  var partes = location.pathname.split('/').filter(Boolean).map(function (p) {
+    try { return decodeURIComponent(p); } catch (e) { return ''; }
+  });
+  var rota = partes.length === 2 ? partes[0] : null;
+  var id = partes.length === 2 ? partes[1] : '';
+  var caminhoApp = '';
+  var codigo = null;
+
+  if (rota === 'convite' && CODIGO_CRU.test(id)) {
+    // O link pode trazer o prefixo (DEEKO-8F3K2A) ou só o código (8F3K2A); a app recebe sempre o código sem prefixo.
+    var cru = id.replace(new RegExp('^' + PREFIXO + '[- ]?', 'i'), '').replace(/\s+/g, '').toUpperCase();
+    if (cru) {
+      codigo = PREFIXO + '-' + cru;
+      caminhoApp = 'convite/' + cru;
+      document.getElementById('descricao').textContent = 'Cria a tua conta e usa este código de convite.';
+      document.title = 'Convite para a Deeko';
+    }
+  } else if (rota === 'p' && ID_SIMPLES.test(id)) {
+    caminhoApp = 'p/' + id;
+  }
+
+  document.getElementById('abrir').setAttribute('href', 'deeko://' + caminhoApp);
+
+  var play = LOJA_PLAY;
+  if (codigo && play.indexOf('?') !== -1) play += '&referrer=' + encodeURIComponent('convite=' + codigo.replace(PREFIXO + '-', ''));
+  document.getElementById('play').setAttribute('href', play);
+  if (LOJA_APPLE) { var a = document.getElementById('apple'); a.setAttribute('href', LOJA_APPLE); a.hidden = false; }
+
+  if (codigo) {
+    var el = document.getElementById('codigo');
+    el.textContent = codigo; // textContent: nunca HTML vindo do URL
+    document.getElementById('blocoCodigo').hidden = false;
+    var b = document.getElementById('copiar');
+    b.addEventListener('click', function () {
+      function ok() { b.textContent = 'Código copiado ✓'; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(codigo).then(ok, function () {});
+      } else {
+        var t = document.createElement('textarea'); t.value = codigo; document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); ok(); } catch (e) {}
+        document.body.removeChild(t);
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

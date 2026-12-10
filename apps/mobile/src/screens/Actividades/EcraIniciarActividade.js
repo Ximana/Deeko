@@ -487,14 +487,14 @@ export default function EcraIniciarActividade({ navigation, route }) {
     setDetalhesAbertos(false);
     if (pausadaPelaFolhaRef.current) { pausadaPelaFolhaRef.current = false; retomar(); }
   };
-  const confirmarDetalhes = ({ descricao, midia, dificuldade, dispositivos }) => {
+  const confirmarDetalhes = ({ titulo, descricao, midia, dificuldade, dispositivos }) => {
     pausadaPelaFolhaRef.current = false;
     setLegendaFeed(descricao ?? '');
     setPublicarNoFeed(preferenciasDe(utilizador).partilharActividades !== false); // Definições > Publicar actividades por omissão
     setMidiaFeed(midia ?? []);
     setDetalhesFeed(dificuldade || dispositivos?.length ? { dificuldade: dificuldade ?? null, dispositivos: dispositivos ?? [] } : null);
     setDetalhesAbertos(false);
-    concluir({ descricao, dificuldade, dispositivos });
+    concluir({ titulo, descricao, dificuldade, dispositivos });
   };
 
   const concluir = async (detalhesActividade = null) => {
@@ -562,6 +562,8 @@ export default function EcraIniciarActividade({ navigation, route }) {
         versaoApp: pacote.version,
         plataforma: Platform.OS,
         // Detalhes facultativos da folha "Terminar actividade": ficam guardados na actividade, mesmo sem publicar.
+        // O título escrito substitui o automático (em branco -> automático, ver construirActividade).
+        titulo: detalhesActividade?.titulo,
         descricao: detalhesActividade?.descricao,
         dificuldade: detalhesActividade?.dificuldade,
         dispositivos: detalhesActividade?.dispositivos,
@@ -1067,8 +1069,7 @@ const criarEstilos = (cores) => StyleSheet.create({
   botaoBarra: { height: 40, width: '40%', borderRadius: raio.sm, paddingHorizontal: espacamento.md, justifyContent: 'center' },
   botaoBarraTexto: { fontFamily: tipografia.fontFamily.bold, fontSize: 15, color: cores.textOnPrimary },
   botaoBanzelar: { backgroundColor: cores.primary },
-  // Verde da marca nos dois temas. Antes usava `success`, que no tema escuro
-  // é um verde claro (#C0FF70) - sem contraste com o texto. O `primary` serve nos dois temas.
+  // Vermelho da marca nos dois temas (`success` agora é neutro: preto/branco).
   botaoComecar: { backgroundColor: cores.primary },
 
   // Folha aberta.

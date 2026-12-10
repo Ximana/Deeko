@@ -225,11 +225,11 @@ describe('contexto: subscrição e pagamentos em tempo real', () => {
   it('comprovativo: se o envio da foto falha, a Function nem é chamada', async () => {
     const chamadas = [];
     fb.estado.funcoes.enviarComprovativoPagamento = async d => { chamadas.push(d); return {}; };
-    fb.estado.storageFalha = 'storage/unauthorized';
+    fb.estado.midiaFalha = 'functions/failed-precondition';
     await montarContexto();
     let erro;
     await act(async () => { try { await ultimo.enviarComprovativo('ana-p1', { numeroOperacao: 'OP-12345', uriFoto: 'file:///foto.jpg' }); } catch (e) { erro = e; } });
-    expect(erro.code).toBe('storage/unauthorized');
+    expect(erro.code).toBe('app/servidor');
     expect(chamadas).toHaveLength(0);
   });
 });

@@ -26,8 +26,8 @@ function montar() {
   const aleatorio = () => { semente = (semente * 16807) % 2147483647; return semente / 2147483647; };
   const servicoPontos = criarServico({ db: bd, agora, log });
   const amizades = criarServicoAmizades({ db: bd, agora, log });
-  const matangas = criarServicoMatangas({ db: bd, agora, aleatorio, haBloqueio: amizades.haBloqueio, log });
-  const eventos = criarServicoEventos({ db: bd, servicoPontos, agora, aleatorio, haBloqueio: amizades.haBloqueio, log });
+  const matangas = criarServicoMatangas({ db: bd, agora, aleatorio, haBloqueio: amizades.haBloqueio, cloudName: 'demo', log });
+  const eventos = criarServicoEventos({ db: bd, servicoPontos, agora, aleatorio, haBloqueio: amizades.haBloqueio, cloudName: 'demo', log });
   const limpeza = criarLimpezaComunidade({ db: bd, matangas, eventos, log });
   const envios = [];
   const messaging = { sendEachForMulticast: async m => { envios.push(m); return { responses: m.tokens.map(() => ({ success: true })), successCount: m.tokens.length, failureCount: 0 }; } };
@@ -88,13 +88,17 @@ test('Matanga aberta: criar, entrar, sair; o dono não sai; contadores certos', 
   assert.equal(s.bd.ler(`matangas/${id}/kamones/bruno`), undefined);
 });
 
-test('Matanga: id tem de começar pelo uid, nome mínimo, capa tem de ser do Storage desta Matanga', async () => {
+test('Matanga: id tem de começar pelo uid, nome mínimo, capa tem de ser do Cloudinary desta Matanga', async () => {
   const s = montar();
   pessoa(s.bd, 'ana');
   assert.equal((await uma(() => s.matangas.criar('ana', { ...dadosM('ana'), id: 'outro-m1-abcdef' }))).code, 'invalid-argument');
   assert.equal((await uma(() => s.matangas.criar('ana', { ...dadosM('ana'), nome: 'ab' }))).code, 'invalid-argument');
   assert.equal((await uma(() => s.matangas.criar('ana', { ...dadosM('ana'), capaUrl: 'https://evil.example/x.jpg' }))).code, 'invalid-argument');
-  const ok = `https://firebasestorage.googleapis.com/v0/b/p.appspot.com/o/matangas%2F${idM('ana')}%2Fcapa_1700000000000.jpg?alt=media&token=t`;
+  const ok = `https://res.cloudinary.com/demo/image/upload/v1700000000/matangas/${idM('ana')}/capa_1700000000000.jpg`;
+  const deOutroProjecto = `https://res.cloudinary.com/outro/image/upload/v1/matangas/${idM('ana')}/capa_1700000000000.jpg`;
+  const deOutraMatanga = 'https://res.cloudinary.com/demo/image/upload/v1/matangas/rui-m1-abcdef/capa_1700000000000.jpg';
+  assert.equal((await uma(() => s.matangas.criar('ana', { ...dadosM('ana'), capaUrl: deOutroProjecto }))).code, 'invalid-argument');
+  assert.equal((await uma(() => s.matangas.criar('ana', { ...dadosM('ana'), capaUrl: deOutraMatanga }))).code, 'invalid-argument');
   assert.equal((await s.matangas.criar('ana', { ...dadosM('ana'), capaUrl: ok })).resultado, 'CRIADA');
   assert.equal(s.bd.ler(`matangas/${idM('ana')}`).capaUrl, ok);
 });

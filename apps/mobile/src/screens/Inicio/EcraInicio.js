@@ -1,7 +1,7 @@
 import { diasSeguidosActuais } from '../../utils/consistencia';
 import React, { useMemo, useRef, useState } from 'react';
 import { View, ScrollView, StyleSheet, Pressable, Alert, RefreshControl, ActivityIndicator } from 'react-native';
-import { Texto as Text, Icone, CartaoPublicacao, FaixaDesafios, CartaoPartilha, VistaFade, EstadoVazio, CabecalhoMarca, FolhaNovaDica, CarrosselResumoSemanal, Botao } from '../../components';
+import { Texto as Text, Icone, CartaoPublicacao, CartaoPartilha, VistaFade, EstadoVazio, CabecalhoMarca, FolhaNovaDica, CarrosselResumoSemanal, Botao } from '../../components';
 import { espacamento, tipografia } from '../../theme';
 import { useTema } from '../../context/ContextoTema';
 import { ROTAS } from '../../navigation/rotas';
@@ -123,13 +123,6 @@ export default function EcraInicio({ navigation }) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={cores.primaryText} colors={[cores.primaryText]} />}>
         {/* Resumo semanal - carrossel deslizável (km, tempo, pontos, desafio, sequência). */}
         <CarrosselResumoSemanal paginas={paginasResumo} onAbrirDesafio={abrirDesafio} />
-
-        {/* Desafios activos (reais): os meus em curso, ou os disponíveis para participar. */}
-        <FaixaDesafios
-          desafios={desafios}
-          onAbrir={abrirDesafio}
-          onVerTodos={() => navigation.navigate(ROTAS.LISTA_DESAFIOS)}
-        />
 
         {/* Feed de publicações dos amigos/atletas. */}
         {feedVisivel.length > 0 ? (

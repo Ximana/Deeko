@@ -59,7 +59,7 @@ service cloud.firestore {
       return nome is string && nome.size() >= 3 && nome.size() <= 80;
     }
 
-    // Só https (nada de javascript:, file:, http:). As fotos vêm do Firebase Storage
+    // Só https (nada de javascript:, file:, http:). As fotos vêm do Cloudinary
     // (avatares/{uid}/...) ou do Google (foto da conta, no registo).
     function urlOuNulo(valor) {
       return valor == null

@@ -132,7 +132,8 @@ export function construirActividade({
     id,
     utilizadorId,
     tipo,
-    titulo: String(titulo ?? tituloAutomatico(tipo, fimMs)).slice(0, LIMITES.TITULO_MAX),
+    // Título escrito pela pessoa (folha "Terminar actividade"); em branco/ausente -> título automático.
+    titulo: (String(titulo ?? '').trim() || tituloAutomatico(tipo, fimMs)).slice(0, LIMITES.TITULO_MAX),
     inicioMs: Math.round(inicioMs),
     fimMs: Math.round(fimMs),
     duracaoSeg: duracao,

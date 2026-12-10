@@ -1,6 +1,7 @@
 'use strict';
 const { HttpsError } = require('firebase-functions/v2/https');
 const M = require('./modelo');
+const C = require('../cloudinary/modelo');
 
 /**
  * Matanga (clubes) - Fase 9. TUDO o que muda a pertença (entrar, sair, convidar, remover, transferir posse) passa por
@@ -22,7 +23,7 @@ const M = require('./modelo');
  *  - Sair/ser removido dispara a limpeza do acesso (ver limpeza.js): as inscrições em eventos só para Kamones
  *    dessa Matanga são canceladas. Essa limpeza é idempotente e corre também por trigger.
  *
- * Dependências injectadas: db, agora, haBloqueio (Fase 7), bucket ({ deleteFiles }), aleatorio, permitirHttp, log.
+ * Dependências injectadas: db, agora, haBloqueio (Fase 7), bucket ({ deleteFiles }), aleatorio, cloudName (valida o URL da capa), log.
  */
 const NAO_POSSIVEL = 'Não é possível realizar esta operação com este utilizador.';
 const refMatanga = (db, id) => db.doc(`matangas/${id}`);
@@ -33,19 +34,17 @@ const refIndiceCodigo = (db, codigo) => db.doc(`codigosMatanga/${codigo}`);
 const refPerfil = (db, uid) => db.doc(`perfisPublicos/${uid}`);
 const n = v => (Number.isFinite(v) ? v : 0);
 
-function criarServicoMatangas({ db, agora = Date.now, haBloqueio = async () => false, bucket = null, aleatorio = Math.random, permitirHttp = false, log = console }) {
+function criarServicoMatangas({ db, agora = Date.now, haBloqueio = async () => false, bucket = null, aleatorio = Math.random, cloudName = '', log = console }) {
   const instante = () => new Date(agora());
 
   /** O id da Matanga começa pelo uid de quem a cria: as regras do Storage dispensam ler o Firestore (como nas publicações). */
   const idDoCriador = (uid, id) => typeof id === 'string' && id.startsWith(`${uid}-`) && /^[A-Za-z0-9_-]{8,120}$/.test(id);
 
-  /** A capa tem de ser um ficheiro DESTA Matanga no Storage do projecto (não um URL qualquer). */
+  /** A capa tem de ser um ficheiro DESTA Matanga no Cloudinary do projecto (não um URL qualquer). */
   function capaValida(url, id) {
     const u = M.urlOuNulo(url, 'capaUrl');
     if (u == null) return null;
-    const esperado = `/o/matangas%2F${encodeURIComponent(id)}%2F`;
-    const origemOk = /^https:\/\/(firebasestorage\.googleapis\.com\/v0\/b\/[^/]+|storage\.googleapis\.com\/[^/]+)/.test(u) || (permitirHttp && /^https?:\/\/(127\.0\.0\.1|localhost|10\.0\.2\.2)/.test(u));
-    if (!origemOk || !u.includes(esperado)) throw new HttpsError('invalid-argument', 'capaUrl: tem de ser uma imagem desta Matanga.');
+    if (!C.urlNoPrefixo(u, { cloudName, recurso: 'image', prefixo: `matangas/${id}/capa_` })) throw new HttpsError('invalid-argument', 'capaUrl: tem de ser uma imagem desta Matanga.');
     return u;
   }
 

@@ -1,0 +1,13 @@
+Terminal 1:
+npm run emuladores
+
+Terminal 2:
+cd apps/mobile
+npm run adb:reverse
+npm start
+
+
+Terminal 3:
+cd apps/mobile
+npm run android:dev
+

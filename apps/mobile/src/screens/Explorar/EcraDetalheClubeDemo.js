@@ -1,8 +1,8 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Texto as Text, Cabecalho, Cartao, Botao, Icone, Selo, Avatar, VistaFade, EstadoVazio, BannerEvento } from '../../components';
-import { espacamento, tipografia, raio } from '../../theme';
+import { Texto as Text, Cabecalho, Cartao, Botao, Icone, Selo, Avatar, VistaFade, EstadoVazio } from '../../components';
+import { espacamento, tipografia } from '../../theme';
 import { useTema } from '../../context/ContextoTema';
 import { ROTAS } from '../../navigation/rotas';
 import { clubes as clubesExemplo } from '../../utils/dadosSimulados';
@@ -72,7 +72,6 @@ export default function EcraDetalheClubeDemo({ navigation, route }) {
       <Cabecalho title="Matanga" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={styles.container}>
         <VistaFade style={styles.hero}>
-          <BannerEvento uri={clube.capaUri} tipo={clube.tipo} tamanhoIcone={34} style={styles.banner} />
           <Text style={[tipografia.h2, styles.title]}>{clube.nome}</Text>
           <View style={styles.badgesRow}>
             <Selo label={rotuloKamones(clube.membros)} tone="neutral" />
@@ -163,7 +162,6 @@ export default function EcraDetalheClubeDemo({ navigation, route }) {
 const criarEstilos = (cores) => StyleSheet.create({
   container: { paddingHorizontal: espacamento.lg, paddingTop: espacamento.lg, paddingBottom: espacamento.xxxl },
   hero: { alignItems: 'center', marginBottom: espacamento.lg },
-  banner: { width: '100%', aspectRatio: 16 / 9, borderRadius: raio.lg, marginBottom: espacamento.md },
   title: { textAlign: 'center', marginBottom: espacamento.sm },
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: espacamento.xs },
   infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: espacamento.xs },

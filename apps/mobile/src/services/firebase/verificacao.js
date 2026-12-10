@@ -1,6 +1,5 @@
 import { PhoneAuthProvider, signInWithCredential, signOut, verifyPhoneNumber } from '@react-native-firebase/auth';
-import { httpsCallable } from '@react-native-firebase/functions';
-import { autenticacao, funcoes } from './inicializacao';
+import { autenticacao, chamavel } from './inicializacao';
 import { perfilExiste } from './perfil';
 import { criarErro } from './erros';
 
@@ -95,16 +94,16 @@ export async function confirmarCodigoSms(numero, codigo) {
 // ---------------------------------------------------------------------------
 
 export async function enviarCodigoEmail(email) {
-  await httpsCallable(funcoes(), 'enviarCodigoEmail')({ email });
+  await chamavel('enviarCodigoEmail')({ email });
 }
 
 export async function confirmarCodigoEmail(email, codigo) {
-  await httpsCallable(funcoes(), 'confirmarCodigoEmail')({ email, codigo });
+  await chamavel('confirmarCodigoEmail')({ email, codigo });
 }
 
 /** Com a conta já criada, pede ao servidor para marcar o email como verificado. */
 export async function marcarEmailVerificado() {
-  await httpsCallable(funcoes(), 'marcarEmailVerificado')();
+  await chamavel('marcarEmailVerificado')();
 }
 
 // ---------------------------------------------------------------------------

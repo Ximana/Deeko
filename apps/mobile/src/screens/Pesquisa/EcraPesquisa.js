@@ -281,9 +281,10 @@ export default function EcraPesquisa({ navigation }) {
     return (
       <View key={seccao.grupo} style={styles.bloco}>
         <View style={styles.tituloLinha}>
-          <Text style={tipografia.h3}>
-            {seccao.titulo} <Text style={[tipografia.caption, { color: cores.textSecondary }]}>{numero}</Text>
-          </Text>
+          <View style={styles.tituloTextos}>
+            <Text style={[tipografia.h3, styles.tituloSeccao]}>{seccao.titulo}</Text>
+            <Text style={[tipografia.caption, styles.contagem]}>{numero}</Text>
+          </View>
           {temMais ? (
             <Pressable onPress={() => setCategoria(seccao.categoria)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Ver todos os resultados de ${seccao.titulo}`}>
               <Text style={[tipografia.caption, styles.accao]}>Ver todos</Text>
@@ -301,7 +302,7 @@ export default function EcraPesquisa({ navigation }) {
     corpo = recentes.length > 0 ? (
       <View style={styles.bloco}>
         <View style={styles.tituloLinha}>
-          <Text style={tipografia.h3}>Pesquisas recentes</Text>
+          <Text style={[tipografia.h3, styles.tituloSeccao]}>Pesquisas recentes</Text>
           <Pressable onPress={() => limparPesquisasRecentes().then(setRecentes)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Limpar pesquisas recentes">
             <Text style={[tipografia.caption, styles.accao]}>Limpar</Text>
           </Pressable>
@@ -420,7 +421,13 @@ const criarEstilos = (cores) => StyleSheet.create({
   chips: { paddingHorizontal: espacamento.lg, paddingVertical: espacamento.sm, alignItems: 'center' },
   conteudo: { paddingHorizontal: espacamento.lg, paddingTop: espacamento.sm, paddingBottom: espacamento.xxxl },
   bloco: { marginBottom: espacamento.lg },
-  tituloLinha: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: espacamento.xs },
+  // O título e a contagem são textos IRMÃOS (antes a contagem estava dentro do título: com alturas de linha diferentes
+  // o Android cortava o topo das letras). A altura de linha mais folgada e o paddingTop dão espaço aos acentos/ascendentes
+  // da Manrope, e a linha tem altura mínima para nunca ficar apertada.
+  tituloLinha: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 34, marginBottom: espacamento.xs },
+  tituloTextos: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
+  tituloSeccao: { lineHeight: 28, paddingTop: 3 },
+  contagem: { color: cores.textSecondary, marginLeft: espacamento.xs },
   accao: { color: cores.primaryText, fontFamily: tipografia.fontFamily.bold },
   dica: { color: cores.textSecondary, textAlign: 'center', marginTop: espacamento.md },
   aProcurar: { alignItems: 'center', paddingVertical: espacamento.lg },

@@ -9,9 +9,9 @@ Gera TODA a arte da identidade Deeko a partir dos SVG oficiais em design/marca/.
 Gera em apps/mobile/src/assets/images/ (e nativos, back-office e partilha):
   logo-deeko-app-preto.png / -branco.png   lockup "deeko sport" (tema claro / escuro) - transparente
   marca-simbolo-preto.png / -branco.png    "deeko." sem "sport"
-  icone-app.png                            1024x1024 opaco (monograma "d." sobre #191919)
+  icone-app.png                            1024x1024 opaco (wordmark "deeko." branca + ponto vermelho sobre preto)
   adaptive-foreground (android) e splash nativo (Android/iOS/assets)
-  ilustracao-*.png, padrao-quadrados-login.png, perfis/*.png   recoloridos para o verde da marca
+  ilustracao-*.png, padrao-quadrados-login.png, perfis/*.png   recoloridos para o vermelho da marca (#FF073A)
 
 As cores vêm de packages/marca/marca.json.
 """
@@ -39,8 +39,17 @@ def _hex(h):
 
 # Cores: fonte única em packages/marca/marca.json
 _marca = json.load(open(os.path.join(RAIZ, 'packages/marca/marca.json')))
-VERDE = _hex(_marca['cores']['verde'])
-PRETO = _hex(_marca['cores']['preto'])
+_c = _marca['cores']
+PRIMARIA = _hex(_c['primaria'])        # #FF073A
+PRIMARIA100 = _hex(_c['primaria100'])
+PRIMARIA200 = _hex(_c['primaria200'])  # #FF9999 quadrado claro do padrão
+PRIMARIA300 = _hex(_c['primaria300'])  # #FF5050 quadrado médio do padrão
+PRIMARIA600 = _hex(_c['primaria600'])
+PRIMARIA700 = _hex(_c['primaria700'])
+PRETO = _hex(_c['preto'])
+BRANCO = _hex(_c['sobrePrimaria'])
+ICONE_FUNDO = (0, 0, 0)  # o ícone da app é preto puro (como na identidade: azulejo preto com "deeko.")
+ICONE_FRACAO = 0.80      # largura da wordmark no ícone (fracção do lado)
 
 
 def render_svg(nome, escala=4):
@@ -82,13 +91,13 @@ def logos():
 
 
 def monograma(wm_branco, tamanho, fundo=PRETO, fracao=0.60):
-    """"d." : primeira letra do wordmark branco + ponto verde, sobre `fundo`."""
+    """"d." : primeira letra do wordmark branco + ponto vermelho, sobre `fundo` (já não é usado no ícone; fica para outros usos)."""
     a = np.array(wm_branco)
     lab, n = ndimage.label(a[..., 3] > 40)
     objs = ndimage.find_objects(lab)
     por_x = sorted(range(n), key=lambda i: objs[i][1].start)
-    verde = [i for i in range(n) if (lambda m: m[..., 1].mean() > 200 and m[..., 0].mean() < 180)(a[lab == i + 1])]
-    ponto_i = verde[0]
+    vermelho = [i for i in range(n) if (lambda m: m[..., 0].mean() > 200 and m[..., 1].mean() < 90)(a[lab == i + 1])]
+    ponto_i = vermelho[0]
     letras = [i for i in por_x if i != ponto_i]
     d, e = letras[0], letras[1]
     # mantém só os componentes "d" e ponto (posições relativas originais)
@@ -118,34 +127,41 @@ def monograma(wm_branco, tamanho, fundo=PRETO, fracao=0.60):
     return base, tela
 
 
+def wordmark_sobre(wm_branco, tamanho, fundo, fracao):
+    """Wordmark "deeko." (branca, ponto vermelho) centrada sobre `fundo`, ocupando `fracao` da largura."""
+    larg = round(tamanho * fracao)
+    wm = redimensionar(wm_branco, larg)
+    base = Image.new('RGBA', (tamanho, tamanho), fundo + (255,))
+    base.alpha_composite(wm, ((tamanho - wm.width) // 2, (tamanho - wm.height) // 2))
+    return base
+
+
 def icone(saida):
-    base, mono = monograma(saida['branco'][1], 1024)
-    base.convert('RGB').save(f'{IMG}/icone-app.png', optimize=True)
-    # primeiro plano do ícone adaptativo Android (108dp, zona segura central 66%): 432x432 -> 1024 equivalente
-    fg, _ = monograma(saida['branco'][1], 1024, fundo=PRETO, fracao=0.42)
-    fgt = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0))
-    m = np.array(fg.convert('RGBA'))
-    # torna o fundo preto transparente (mantém letra branca e ponto verde)
-    dist = np.abs(m[..., :3].astype(int) - np.array(PRETO)).sum(axis=2)
+    wm = saida['branco'][1]
+    wordmark_sobre(wm, 1024, ICONE_FUNDO, ICONE_FRACAO).convert('RGB').save(f'{IMG}/icone-app.png', optimize=True)
+    # primeiro plano do ícone adaptativo Android (108dp, zona segura central 66%): wordmark a 56% do lado
+    fg = wordmark_sobre(wm, 1024, ICONE_FUNDO, 0.56)
+    m = np.array(fg)
+    # torna o fundo preto transparente (mantém letras brancas e ponto vermelho)
+    dist = np.abs(m[..., :3].astype(int) - np.array(ICONE_FUNDO)).sum(axis=2)
     m[..., 3] = np.clip(dist * 4, 0, 255).astype(np.uint8)
     Image.fromarray(m).save('/tmp/adaptive-foreground.png')
     print('ícone ok')
 
 
-# ---- recolorir ilustrações (vermelho antigo -> verde da marca) ----
-# Cada tom da escala vermelha antiga tem o seu equivalente na escala verde nova
-# (a mesma correspondência de src/theme/cores.js). Os pixels de bordas
-# (anti-aliasing) são "desmisturados" entre os dois tons mais próximos, para
+# ---- recolorir ilustrações (vermelho antigo -> vermelho da nova identidade) ----
+# Cada tom da arte-fonte tem o seu equivalente na paleta nova (#FF073A / #FF5050 / #FF9999 + escuros).
+# Os pixels de bordas (anti-aliasing) são "desmisturados" entre os dois tons mais próximos, para
 # não aparecerem contornos de outra cor.
 MAPA_TONS = [
-    ((0xFB, 0xE2, 0xE3), (0xEE, 0xFF, 0xD6)),  # fundo do círculo
-    ((0xE3, 0x1E, 0x24), (0x19, 0x19, 0x19)),  # figura principal  -> preto da marca
-    ((0xBA, 0x19, 0x1E), (0x0C, 0x0C, 0x0C)),  # sombra da figura
-    ((0x9A, 0x14, 0x18), (0x00, 0x00, 0x00)),  # detalhes escuros
-    ((0xF7, 0xBC, 0xBD), (0xD6, 0xFF, 0x9F)),  # sombra no chão / tom claro (verde200)
-    ((0xF8, 0xCB, 0xCC), (0xE2, 0xFF, 0xB8)),
-    ((0xF1, 0x8E, 0x92), (0x7C, 0xFF, 0x07)),  # brilhos / destaques -> verde-lima
-    ((0xC5, 0x51, 0x55), (0x4A, 0x4A, 0x4A)),
+    ((0xFB, 0xE2, 0xE3), PRIMARIA100),          # fundo do círculo
+    ((0xE3, 0x1E, 0x24), PRIMARIA),             # figura principal  -> #FF073A
+    ((0xBA, 0x19, 0x1E), PRIMARIA600),          # sombra da figura
+    ((0x9A, 0x14, 0x18), PRIMARIA700),          # detalhes escuros
+    ((0xF7, 0xBC, 0xBD), (0xFF, 0xC2, 0xCC)),   # sombra no chão / tom claro
+    ((0xF8, 0xCB, 0xCC), (0xFF, 0xD0, 0xD8)),
+    ((0xF1, 0x8E, 0x92), PRIMARIA200),          # brilhos / destaques -> #FF9999
+    ((0xC5, 0x51, 0x55), PRIMARIA300),          # -> #FF5050
     ((0xFF, 0xFF, 0xFF), (0xFF, 0xFF, 0xFF)),
 ]
 
@@ -178,7 +194,7 @@ def recolorir_ilustracoes():
     f = f'{ORIGEM}/padrao-quadrados-login.png'
     a = np.array(Image.open(f).convert('RGBA'))
     sat = a[..., 1].astype(int)  # canal G: 0x98 / 0x50 / 0x00
-    for cond, cor in ((sat > 0x70, (0xD6, 0xFF, 0x9F)), ((sat > 0x28) & (sat <= 0x70), (0xC0, 0xFF, 0x70)), (sat <= 0x28, VERDE)):
+    for cond, cor in ((sat > 0x70, PRIMARIA200), ((sat > 0x28) & (sat <= 0x70), PRIMARIA300), (sat <= 0x28, PRIMARIA)):
         m = cond & (a[..., 3] > 0)
         a[m, 0], a[m, 1], a[m, 2] = cor
     Image.fromarray(a).save(f'{IMG}/padrao-quadrados-login.png', optimize=True)
@@ -197,23 +213,23 @@ def recolorir_perfis():
         # cinzentos: neutros puros (sem o tom esverdeado antigo)
         for c in range(3):
             a[..., c] = np.where(verm, a[..., c], grey)
-        # vermelhos: rodam para o verde-lima (matiz ~ 98°)
+        # vermelhos: ajustam-se ao matiz da marca #FF073A (~351°)
         if verm.any():
-            h = np.full(sat.shape, 98 / 360)
+            h = np.full(sat.shape, 351 / 360)
             v = mx
             s = np.clip(sat * 0.95, 0, 1)
             i = np.floor(h * 6); f_ = h * 6 - i; p = v * (1 - s); q = v * (1 - f_ * s); t = v * (1 - (1 - f_) * s)
-            # matiz 98° -> sector 1: (q, v, p)
-            nr, ng, nb = q, v, p
+            # matiz 351° -> sector 5 (i=5): (v, p, q)
+            nr, ng, nb = v, p, q
             a[..., 0] = np.where(verm, nr * 255, a[..., 0]); a[..., 1] = np.where(verm, ng * 255, a[..., 1]); a[..., 2] = np.where(verm, nb * 255, a[..., 2])
-        Image.fromarray(a.astype(np.uint8)).save(f, optimize=True)
+        Image.fromarray(a.astype(np.uint8)).save(f'{IMG}/perfis/{os.path.basename(f)}', optimize=True)
 
 
 def beneficios():
-    """Ícones de benefícios (linhas brancas) -> preto da marca: vão sobre quadrados verde-lima."""
+    """Ícones de benefícios (linhas brancas, como na arte-fonte) vão sobre quadrados vermelhos: ficam brancos."""
     for f in glob.glob(f'{ORIGEM}/icone-beneficio-*.png'):
         a = np.array(Image.open(f).convert('RGBA'))
-        a[..., 0], a[..., 1], a[..., 2] = PRETO
+        a[..., 0], a[..., 1], a[..., 2] = BRANCO
         Image.fromarray(a).save(f'{IMG}/{os.path.basename(f)}', optimize=True)
 
 
@@ -251,7 +267,7 @@ def nativos(saida):
     txt = 'Corre, caminha e pedala. Ganha pontos.'
     w = d.textlength(txt, font=fonte)
     d.text(((1200 - w) / 2, 400), txt, font=fonte, fill=(0x4A, 0x4A, 0x4A))
-    d.rectangle((0, 616, 1200, 630), fill=VERDE)
+    d.rectangle((0, 616, 1200, 630), fill=PRIMARIA)
     og.save(f'{PARTILHA}/og-padrao.png', optimize=True)
     # primeiro plano adaptativo (Android 8+): guardado em design/android para o Image Asset Studio
     os.makedirs(f'{RAIZ}/design/android', exist_ok=True)
@@ -265,6 +281,20 @@ def nativos(saida):
     ic.save(f'{PARTILHA}/favicon.png', optimize=True)
 
 
+def landing():
+    """Site público: as mesmas imagens, com os nomes que o site usa (apps/landing/public/img)."""
+    destino = f'{RAIZ}/apps/landing/public/img'
+    os.makedirs(destino, exist_ok=True)
+    for origem, nome in (('logo-deeko-app-preto.png', 'logo-deeko-preto.png'), ('logo-deeko-app-branco.png', 'logo-deeko-branco.png'),
+                         ('icone-app.png', 'icone-app.png')):
+        shutil.copy(f'{IMG}/{origem}', f'{destino}/{nome}')
+    for f in glob.glob(f'{IMG}/ilustracao-*.png') + glob.glob(f'{IMG}/icone-beneficio-*.png'):
+        if os.path.exists(f'{destino}/{os.path.basename(f)}'):
+            shutil.copy(f, destino)
+    shutil.copy(f'{PARTILHA}/og-padrao.png', f'{RAIZ}/apps/landing/public/og-padrao.png')
+    Image.open(f'{IMG}/icone-app.png').resize((256, 256), Image.LANCZOS).save(f'{RAIZ}/apps/landing/src/app/icon.png', optimize=True)
+
+
 def main():
     saida = logos()
     icone(saida)
@@ -272,6 +302,7 @@ def main():
     recolorir_perfis()
     beneficios()
     nativos(saida)
+    landing()
     print('Arte gerada em', IMG)
 
 

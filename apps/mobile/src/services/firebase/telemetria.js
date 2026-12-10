@@ -2,7 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   getAnalytics,
   logEvent,
-  logScreenView,
   setAnalyticsCollectionEnabled,
   setUserId as definirUtilizadorAnalytics,
 } from '@react-native-firebase/analytics';
@@ -159,7 +158,8 @@ export function registarEvento(nome, params) {
 
 export function registarEcra(nome) {
   if (!nome) return;
-  seguro(() => logScreenView(getAnalytics(), { screen_name: String(nome), screen_class: String(nome) }));
+  // `logScreenView` está obsoleto no RNFirebase v22 (avisava em cada ecrã); é só um atalho para este evento padrão do GA4.
+  seguro(() => logEvent(getAnalytics(), 'screen_view', { screen_name: String(nome), screen_class: String(nome) }));
 }
 
 /** Associa (ou, com `null`, desassocia) a sessão ao uid do Firebase. */

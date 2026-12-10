@@ -16,7 +16,7 @@ Site público da Deeko: **Next.js (App Router) + JavaScript + CSS puro**, como o
 ## Comandos
 ```bash
 npm install
-npm run dev                  # http://localhost:3200  (usa .env.dev, se existir)
+npm run dev                  # http://localhost:3200  (usa .env.dev, se existir; não precisa de Firebase)
 npm test                     # testes (node --test): paridade com o servidor e com a app
 npm run build:dev|staging|prod   # gera out/
 ```
@@ -41,6 +41,14 @@ Tudo o que o site afirma vive em `src/lib/` e os testes falham se divergir da fo
 Se mudares um benefício de `EM_BREVE` para `ACTIVO` na app, actualiza `BENEFICIOS` em `src/lib/conteudo.js`. Se mudares a marca: `npm run marca:gerar` na raiz.
 
 ## Deploy
+**Uma vez por ambiente**, cria o site de Hosting extra e liga o *target* `partilha` (o site por omissão do projecto fica para o back-office):
+```bash
+cd firebase
+npx firebase-tools hosting:sites:create <id-do-site> --project dev
+npx firebase-tools target:apply hosting partilha <id-do-site> --project dev     # grava em firebase/.firebaserc (faz commit)
+```
+Sem isto, `deploy:partilha:<amb>` falha com «Hosting target partilha not configured». Detalhes: `firebase/CONFIGURAR_FIREBASE.md`, secção 16.
+
 O site é o conteúdo do site de Hosting `partilha` (o domínio da app). `firebase/firebase.json` aponta `hosting.public` para `../apps/landing/out`, por isso:
 ```bash
 npm run firebase -- deploy:partilha:staging      # constrói o site e publica hosting + paginaPartilha
@@ -48,3 +56,5 @@ npm run firebase -- deploy:partilha:staging      # constrói o site e publica ho
 Na CI: `implementar-landing.yml` (tag `landing-vX.Y.Z` → prod, ou manual) e o `implementar-firebase.yml` (que também constrói o site). Ambos lêem as variáveis de `vars.LANDING_ENV` (variável do ambiente no GitHub, **não** segredo: é o conteúdo do `.env.<ambiente>`).
 
 `scripts/sincronizar-partilha.mjs` copia `firebase/hosting-partilha/.well-known` (e `og-padrao.png`) para `public/` antes de cada build, para o Team ID da Apple e os SHA-256 do Android terem **uma só fonte**.
+
+**Guia completo:** [`../../docs/GUIA_COMPLETO_DEEKO.md`](../../docs/GUIA_COMPLETO_DEEKO.md).

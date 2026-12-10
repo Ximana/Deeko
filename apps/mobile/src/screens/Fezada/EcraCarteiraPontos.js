@@ -31,7 +31,7 @@ export default function EcraCarteiraPontos({ navigation }) {
   return (
     <View style={{ flex: 1, backgroundColor: cores.background }}>
       <Cabecalho title="Carteira de pontos" onBack={() => navigation.goBack()} />
-      <ListaExtracto cabecalho={saldo} />
+      <ListaExtracto cabecalho={saldo} semIcones />
     </View>
   );
 }

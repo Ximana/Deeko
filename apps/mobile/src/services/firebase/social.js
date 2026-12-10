@@ -1,15 +1,14 @@
 import {
   addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, startAfter, where,
 } from '@react-native-firebase/firestore';
-import { httpsCallable } from '@react-native-firebase/functions';
-import { getDownloadURL, putFile, ref } from '@react-native-firebase/storage';
-import { armazenamento, bd, funcoes } from './inicializacao';
+import { bd, chamavel } from './inicializacao';
+import { TIPO_MIDIA, enviarMidia } from './midia';
 import { codigoDoErro, criarErro } from './erros';
 import { comLimite } from './limite';
 import { converterComentario, converterPerfilPublico, converterPublicacao, paraMs, RELACAO } from '../../utils/social';
 
 /**
- * Social (Fase 7) - acesso ao Firestore, às Functions e ao Storage.
+ * Social (Fase 7) - acesso ao Firestore, às Functions e ao Cloudinary (ficheiros).
  *
  * REGRA DE OURO: tudo o que cria RELAÇÕES (amizades, seguidores, bloqueios), PUBLICAÇÕES, DENÚNCIAS ou
  * RANKINGS passa por Cloud Functions (firestore.rules nega a escrita do cliente). O cliente só escreve o que
@@ -25,7 +24,7 @@ const CODIGOS_DO_SERVIDOR = ['functions/failed-precondition', 'functions/not-fou
 
 async function chamar(nome, dados) {
   try {
-    const r = await httpsCallable(funcoes(), nome)(dados);
+    const r = await chamavel(nome)(dados);
     return r.data;
   } catch (erro) {
     // O servidor explica o motivo em português: mostra-se tal e qual.
@@ -223,23 +222,23 @@ function nomeETipo(item, i) {
 }
 
 /**
- * Envia as fotos/vídeos para `publicacoes/{pubId}/` e devolve a lista para a Function (`midia`).
- * Se um ficheiro falhar o erro sobe: quem chama decide (guardar para tentar mais tarde).
+ * Envia as fotos/vídeos para `publicacoes/{pubId}/` no Cloudinary e devolve a lista para a Function (`midia`).
+ * O caminho e o URL são os que o servidor confirmou (canónicos). Se um ficheiro falhar o erro sobe: quem chama decide
+ * (guardar para tentar mais tarde).
  */
 export async function enviarMidiaPublicacao(pubId, itens = []) {
   const resultado = [];
   for (let i = 0; i < itens.length; i += 1) {
     const item = itens[i];
     const { nome, contentType } = nomeETipo(item, i);
-    const destino = ref(armazenamento(), `publicacoes/${pubId}/${nome}`);
-    const tarefa = putFile(destino, item.uri, { contentType });
     // eslint-disable-next-line no-await-in-loop
-    await comLimite(tarefa, LIMITE_ENVIO_MIDIA_MS, () => tarefa.cancel?.());
-    // eslint-disable-next-line no-await-in-loop
-    const url = await comLimite(getDownloadURL(destino), 20000);
+    const r = await enviarMidia({
+      tipo: TIPO_MIDIA.PUBLICACAO, alvoId: pubId, nome, uriLocal: item.uri, contentType, limiteEnvioMs: LIMITE_ENVIO_MIDIA_MS,
+    });
     resultado.push({
-      tipo: item.tipo === 'video' ? 'video' : 'imagem', caminho: destino.fullPath, url,
-      largura: item.largura ?? null, altura: item.altura ?? null, duracaoSeg: item.tipo === 'video' ? item.duracaoSeg ?? null : null,
+      tipo: item.tipo === 'video' ? 'video' : 'imagem', caminho: r.caminho, url: r.url,
+      largura: r.largura ?? item.largura ?? null, altura: r.altura ?? item.altura ?? null,
+      duracaoSeg: item.tipo === 'video' ? r.duracaoSeg ?? item.duracaoSeg ?? null : null,
     });
   }
   return resultado;
@@ -250,7 +249,7 @@ export const publicarDicaNoFeed = ({ id, texto, visibilidade, midia }) => chamar
 export const partilharNoFeed = ({ originalId, texto }) => chamar('partilharPublicacao', { originalId, texto: texto ?? null });
 export const eliminarPublicacao = id => deleteDoc(refPub(id));
 
-/** Id novo para uma dica (tem de começar pelo uid: regras do Storage e do servidor). */
+/** Id novo para uma dica (tem de começar pelo uid: o servidor só assina o envio de ficheiros de ids do próprio). */
 export const novoIdPublicacao = uid => `${uid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 // -------------------------------------------------------------------- kule e dicas

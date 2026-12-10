@@ -51,13 +51,11 @@ const MENSAGENS = {
   // --- Firestore
   'firestore/permission-denied': 'Sem permissão para guardar estes dados.',
 
-  // --- Storage (foto de perfil)
-  'storage/unauthorized': 'Sem permissão para enviar esta foto. Confirma que é uma imagem até 2 MB.',
-  'storage/canceled': 'O envio da foto foi cancelado.',
-  'storage/retry-limit-exceeded': 'Sem ligação ao servidor. Verifica a internet e tenta de novo.',
-  'storage/quota-exceeded': 'O armazenamento está temporariamente indisponível. Tenta mais tarde.',
-  'storage/object-not-found': 'A foto já não existe.',
-  'storage/unknown': 'Não foi possível enviar a foto. Tenta novamente.',
+  // --- Ficheiros (Cloudinary): foto de perfil, publicações, capas, comprovativos
+  'midia/permissao': 'Sem permissão para enviar este ficheiro.',
+  'midia/envio-falhou': 'Não foi possível enviar o ficheiro. Tenta novamente.',
+  'midia/grande': 'O ficheiro é demasiado grande. Escolhe outro mais pequeno.',
+  'midia/cancelado': 'O envio foi cancelado.',
 
   // --- Functions (verificação de email)
   'functions/invalid-argument': 'Dados inválidos.',
@@ -78,6 +76,8 @@ const MENSAGENS = {
   1004: 'Não foi possível entrar com a Apple. Tenta novamente.',
 
   // --- Nossos
+  'app/funcoes-desligadas':
+    'Esta funcionalidade precisa do servidor da Deeko, que ainda não está activo neste ambiente. Tenta mais tarde.',
   'app/apple-indisponivel': 'O início de sessão com a Apple precisa do iOS 13 ou superior.',
   'app/apple-sem-token': 'Não foi possível obter os dados da conta Apple. Tenta novamente.',
   'app/nif-ja-registado': 'Este NIF já está associado a outra conta.',

@@ -36,11 +36,18 @@ if [ -z "${REVERSED_CLIENT_ID}" ]; then
   echo "warning: O ${ORIGEM} não tem REVERSED_CLIENT_ID: o Google Sign-In não vai funcionar no iOS. Activa o provedor Google em Authentication e volta a descarregar o ficheiro."
 fi
 
+# O esquema próprio da app (deeko://, botão «Abrir na app» da página de partilha) TEM de se manter: o bloco
+# CFBundleURLTypes é reconstruído de raiz (assim também não duplica entradas em builds incrementais).
+BUNDLE_PLIST=$("${PLISTBUDDY}" -c "Print :BUNDLE_ID" "${ORIGEM}" 2>/dev/null || true)
+if [ -n "${BUNDLE_PLIST}" ] && [ "${BUNDLE_PLIST}" != "${PRODUCT_BUNDLE_IDENTIFIER}" ]; then
+  echo "warning: O GoogleService-Info.plist é de '${BUNDLE_PLIST}' mas a app é '${PRODUCT_BUNDLE_IDENTIFIER}'. Regista esse bundle id como app iOS no projecto Firebase e volta a descarregar o ficheiro (login Google/SMS podem falhar)."
+fi
+
 "${PLISTBUDDY}" -c "Delete :CFBundleURLTypes" "${INFO}" 2>/dev/null || true
 "${PLISTBUDDY}" -c "Add :CFBundleURLTypes array" "${INFO}"
 
 INDICE=0
-for ESQUEMA in "${REVERSED_CLIENT_ID}" "${APP_ID_CODIFICADO}"; do
+for ESQUEMA in "deeko" "${REVERSED_CLIENT_ID}" "${APP_ID_CODIFICADO}"; do
   [ -z "${ESQUEMA}" ] && continue
   "${PLISTBUDDY}" -c "Add :CFBundleURLTypes:${INDICE} dict" "${INFO}"
   "${PLISTBUDDY}" -c "Add :CFBundleURLTypes:${INDICE}:CFBundleTypeRole string Editor" "${INFO}"

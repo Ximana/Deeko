@@ -44,6 +44,17 @@ target 'deeko' do
     installer.pods_project.targets.each do |target|
       target.build_configurations.each do |config|
         config.build_settings['CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES'] = 'YES'
+        # Pods antigos declaram iOS 8/9/10: o Xcode recente avisa ou recusa. Nunca abaixo do mínimo da app.
+        atual = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f
+        if atual > 0 && atual < 13.4
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.4'
+        end
+      end
+      # Xcode 16.3+ com RN 0.74: o `fmt` (C++20 consteval) deixa de compilar. Em C++17 compila em qualquer Xcode.
+      if target.name == 'fmt'
+        target.build_configurations.each do |config|
+          config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+        end
       end
     end
   end

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, FlatList, StyleSheet, RefreshControl } from 'react-native';
-import { Texto as Text, Cabecalho, Cartao, Selo, Icone, LogoMarca, BotaoIcone, VistaFade, EstadoVazio } from '../../components';
+import { Texto as Text, Cabecalho, Cartao, Selo, Icone, BotaoIcone, VistaFade, EstadoVazio } from '../../components';
 import { useAutenticacao } from '../../context/ContextoAutenticacao';
 import { espacamento, tipografia, raio } from '../../theme';
 import { useTema } from '../../context/ContextoTema';
@@ -50,8 +50,7 @@ export default function EcraLoja({ navigation }) {
         renderItem={({ item }) => (
           <Cartao style={styles.card} onPress={() => navigation.navigate(ROTAS.DETALHE_RECOMPENSA, { id: item.id })}>
             <View style={styles.row}>
-              <LogoMarca marca={item.marca ?? { nome: item.parceiro }} size={44} />
-              <View style={{ flex: 1, marginLeft: espacamento.md }}>
+              <View style={{ flex: 1, marginRight: espacamento.md }}>
                 <Text style={tipografia.subtitle}>{item.titulo}</Text>
                 <Text style={[tipografia.bodySmall, { color: cores.textSecondary }]}>
                   {item.parceiro}{item.stock != null && item.stock <= 5 ? ` · ${item.stock === 1 ? 'resta 1' : `restam ${item.stock}`}` : ''}

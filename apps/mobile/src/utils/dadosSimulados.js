@@ -344,7 +344,7 @@ export const parceiros = [
   {
     id: 'p7', nome: 'FisioMove', categoria: 'SAUDE', logoUrl: null,
     descricao: 'Fisioterapia desportiva, massagem de recuperação e prevenção de lesões.',
-    logo: { cor: '#40916C', icone: 'heart-pulse' },
+    logo: { cor: '#0891B2', icone: 'heart-pulse' },
   },
   {
     id: 'p8', nome: 'Kilamba Sports', categoria: 'DESPORTO', logoUrl: null,

@@ -13,7 +13,7 @@ const PROPORCAO_ALTURA = 0.52;
 
 // Ícones dos quadrados: PNG brancos com fundo transparente, tirados do design
 // de referência (src/assets/images/icone-beneficio-*.png). Como o quadrado é
-// verde nos dois temas, o ícone escuro serve claro e escuro.
+// vermelho nos dois temas, o ícone branco serve claro e escuro.
 const BENEFICIOS = [
   { chave: 'carteira', imagem: require('../../assets/images/icone-beneficio-carteira.png'), label: 'Carteira de pontos', rota: ROTAS.CARTEIRA_PONTOS },
   { chave: 'resgate', imagem: require('../../assets/images/icone-beneficio-resgate.png'), label: 'Resgate de Recompensa', rota: ROTAS.LOJA },
@@ -92,6 +92,8 @@ export default function EcraFezada({ navigation }) {
         </View>
 
         <View>
+          {/* Três linhas, como no desenho original. A folga em cima (paddingTop) e a altura de linha
+              maior que o corpo da letra evitam que o topo do "J" e do "T" seja cortado (sobretudo no Android). */}
           <Text style={styles.lema}>JOIN{'\n'}THE{'\n'}MOVEMENT</Text>
           {/* Espaço reservado para os logótipos dos parceiros - por enquanto vazio.
               Para preencher: <FaixaParceiros parceiros={...} onAbrirParceiro={...} /> */}
@@ -126,7 +128,7 @@ const criarEstilos = (cores) => StyleSheet.create({
   },
   notificarTexto: { flex: 1, color: cores.textPrimary, fontSize: 14, lineHeight: 18 },
   lema: {
-    fontFamily: tipografia.fontFamily.extraBold, fontSize: 28, lineHeight: 29, color: cores.textPrimary,
-    paddingHorizontal: espacamento.lg, marginTop: espacamento.xxl, marginBottom: espacamento.lg,
+    fontFamily: tipografia.fontFamily.extraBold, fontSize: 28, lineHeight: 36, color: cores.textPrimary,
+    paddingHorizontal: espacamento.lg, paddingTop: 6, overflow: 'visible', marginTop: espacamento.xxl, marginBottom: espacamento.lg,
   },
 });
