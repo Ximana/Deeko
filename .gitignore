@@ -17,11 +17,7 @@ coverage/
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
-firebase/functions/.env
-firebase/functions/.env.*
-!firebase/functions/.env.example
 firebase/functions/.secret.local
 firebase/dados-emulador/
 firebase/firebase-export-*/
-apps/mobile/android/app/src/dev/google-services.json
 apps/mobile/ios/Firebase/dev/

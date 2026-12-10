@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "296362007346",
+    "project_id": "deeko-dev",
+    "storage_bucket": "deeko-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:296362007346:android:080e4a26d3e0404881952b",
+        "android_client_info": {
+          "package_name": "com.deeko.dev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "296362007346-k44evksk07iqpsiod4nlfpnjgmcjkela.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.deeko.dev",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "296362007346-p0b3rr2da2hg5gr6bobfht64ml0duf73.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCnA-z8zYK7rxecCd-u5mncc34MoQvryNE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "296362007346-p0b3rr2da2hg5gr6bobfht64ml0duf73.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "296362007346-d0pk36740v59gra8kbhiq09ccpr4jv7a.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.deeko"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
