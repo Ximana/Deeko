@@ -24,7 +24,7 @@
     "deploy:spark:prod": "npm --prefix ../apps/landing run build:prod && firebase deploy --only firestore:rules,firestore:indexes,hosting:partilha --config firebase.spark.json --project prod"
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^4.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "firebase": "^11.0.0",
     "firebase-tools": "^14.0.0",
     "jest": "^29.7.0"
