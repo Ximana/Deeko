@@ -69,7 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - name: Marca (cores/constantes) em sincronia com packages/marca/marca.json
         run: node packages/marca/gerar.js --verificar
@@ -83,7 +83,7 @@ jobs:
     defaults: { run: { working-directory: apps/mobile } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: "apps/mobile/package-lock.json" }
       - run: npm ci --ignore-scripts --legacy-peer-deps
       # Os testes de paridade/contrato fazem require das Functions (resolvem as suas dependências):
@@ -101,7 +101,7 @@ jobs:
     defaults: { run: { working-directory: apps/backoffice } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: "apps/backoffice/package-lock.json" }
       - run: npm ci
       - run: npm test
@@ -117,7 +117,7 @@ jobs:
     defaults: { run: { working-directory: apps/landing } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: "apps/landing/package-lock.json" }
       - run: npm ci
       - run: npm test
@@ -135,7 +135,7 @@ jobs:
     defaults: { run: { working-directory: firebase/functions } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: "firebase/functions/package-lock.json" }
       - run: npm ci
       - run: npm test
@@ -147,7 +147,7 @@ jobs:
     defaults: { run: { working-directory: firebase } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: "firebase/package-lock.json" }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
@@ -166,7 +166,7 @@ jobs:
         run: |
           if [ -z "$GS" ]; then echo "tem=false" >> "$GITHUB_OUTPUT"; echo "::warning::Sem segredo GOOGLE_SERVICES_DEV: build Android saltado."; else echo "tem=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.gs.outputs.tem == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: "apps/mobile/package-lock.json" }
       - if: steps.gs.outputs.tem == 'true'
         uses: actions/setup-java@v4
