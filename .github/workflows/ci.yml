@@ -25,7 +25,7 @@ jobs:
       functions: ${{ steps.f.outputs.functions }}
       regras: ${{ steps.f.outputs.regras }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v3
         id: f
         with:
@@ -68,7 +68,7 @@ jobs:
   verificar-repo:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Marca (cores/constantes) em sincronia com packages/marca/marca.json
@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: apps/mobile } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: "apps/mobile/package-lock.json" }
       - run: npm ci --ignore-scripts --legacy-peer-deps
@@ -100,7 +100,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: apps/backoffice } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: "apps/backoffice/package-lock.json" }
       - run: npm ci
@@ -116,7 +116,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: apps/landing } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: "apps/landing/package-lock.json" }
       - run: npm ci
@@ -134,7 +134,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: firebase/functions } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: "firebase/functions/package-lock.json" }
       - run: npm ci
@@ -146,7 +146,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: firebase } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: "firebase/package-lock.json" }
       - uses: actions/setup-java@v4
@@ -159,7 +159,7 @@ jobs:
     if: needs.mudancas.outputs.mobile == 'true' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Há google-services do dev?
         id: gs
         env: { GS: "${{ secrets.GOOGLE_SERVICES_DEV }}" }
