@@ -33,7 +33,7 @@ jobs:
         env: { B64: '${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}' }
         run: |
           if [ -n "$B64" ]; then echo "$B64" | base64 --decode > "ios/Firebase/${{ inputs.ambiente }}/GoogleService-Info.plist"; fi
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: apps/mobile/ios/Pods
           key: pods-${{ hashFiles('apps/mobile/package-lock.json', 'apps/mobile/ios/Podfile') }}
