@@ -13,7 +13,7 @@ jobs:
     runs-on: macos-14
     defaults: { run: { working-directory: apps/mobile } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: "apps/mobile/package-lock.json" }
       - run: npm ci --ignore-scripts --legacy-peer-deps

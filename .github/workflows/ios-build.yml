@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 60
     defaults: { run: { working-directory: apps/mobile } }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
       - uses: ruby/setup-ruby@v1

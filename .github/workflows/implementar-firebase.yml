@@ -29,7 +29,7 @@ jobs:
     env:
       AMBIENTE: ${{ github.event_name == 'workflow_dispatch' && inputs.ambiente || startsWith(github.ref, 'refs/tags/') && 'prod' || 'staging' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node ../packages/contratos/gerar.js --verificar
