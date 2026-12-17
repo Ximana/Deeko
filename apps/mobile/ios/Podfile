@@ -40,6 +40,10 @@ target 'deeko' do
       # :ccache_enabled => true
     )
 
+    # MapLibre (v10): liga o motor nativo `MapLibre` via Swift Package Manager.
+    # Sem esta linha o build falha com "Module 'MapLibre' not found".
+    $MLRN.post_install(installer)
+
     # React Native Firebase + use_frameworks!: permite includes não modulares em frameworks.
     installer.pods_project.targets.each do |target|
       target.build_configurations.each do |config|
